@@ -73,7 +73,10 @@ fun AthleteShellScreen() {
             modifier = Modifier.weight(1f),
         ) {
             composable<AthleteToday> {
-                AthleteTodayRoute(onPreviewWorkoutComplete = { navController.navigate(AthleteWorkoutComplete) })
+                AthleteTodayRoute(
+                    onPreviewWorkoutComplete = { navController.navigate(AthleteWorkoutComplete) },
+                    onOpenExercise = { navController.navigate(ExerciseCard(it)) },
+                )
             }
             composable<AthleteWorkout> { ComingSoonScreen("Workout") }
             composable<AthleteNutrition> { ComingSoonScreen("Nutrition") }

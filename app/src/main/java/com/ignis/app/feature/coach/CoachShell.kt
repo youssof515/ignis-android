@@ -10,6 +10,7 @@ import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -52,6 +53,8 @@ private val coachTabs = listOf(
     CoachTab(CoachAnalytics, BottomItem("Analytics", Icons.Outlined.BarChart)),
 )
 
+private const val PICKED_SLUG = "picked_exercise_slug"
+
 @Composable
 fun CoachShellScreen() {
     val navController = rememberNavController()
@@ -62,7 +65,9 @@ fun CoachShellScreen() {
     // The athlete detail screen belongs to the Athletes tab.
     val selectedIndex = if (destination?.hasRoute<CoachAthleteDetail>() == true) {
         coachTabs.indexOfFirst { it.route == CoachAthletes }
-    } else if (destination?.hasRoute<ExerciseCard>() == true || destination?.hasRoute<BestFor>() == true) {
+    } else if (destination?.hasRoute<ExerciseCard>() == true || destination?.hasRoute<BestFor>() == true ||
+        destination?.hasRoute<com.ignis.app.navigation.ProgramEditor>() == true || destination?.hasRoute<com.ignis.app.navigation.ProgramExercisePicker>() == true
+    ) {
         // exercise pages are opened from the Training tab
         coachTabs.indexOfFirst { it.route == CoachTraining }
     } else {
@@ -98,8 +103,28 @@ fun CoachShellScreen() {
             }
             composable<CoachAthleteDetail> { CoachAthleteDetailRoute() }
             composable<CoachTraining> {
-                // The picker will hand the chosen exercise to the plan builder (Mission 10); until then it opens the card.
-                ExercisePickerRoute(onPick = { navController.navigate(ExerciseCard(it.slug)) })
+                com.ignis.app.feature.coach.training.ProgramsListRoute(
+                    onNewProgram = { navController.navigate(com.ignis.app.navigation.ProgramEditor()) },
+                    onEditProgram = { navController.navigate(com.ignis.app.navigation.ProgramEditor(it)) },
+                )
+            }
+            composable<com.ignis.app.navigation.ProgramEditor> { entry ->
+                val picked by entry.savedStateHandle.getStateFlow<String?>(PICKED_SLUG, null).collectAsStateWithLifecycle()
+                com.ignis.app.feature.coach.training.ProgramEditorRoute(
+                    pickedSlug = picked,
+                    onPickedConsumed = { entry.savedStateHandle[PICKED_SLUG] = null },
+                    onAddExercise = { navController.navigate(com.ignis.app.navigation.ProgramExercisePicker) },
+                    onExit = { navController.popBackStack() },
+                )
+            }
+            composable<com.ignis.app.navigation.ProgramExercisePicker> {
+                ExercisePickerRoute(
+                    onPick = { exercise ->
+                        navController.previousBackStackEntry?.savedStateHandle?.set(PICKED_SLUG, exercise.slug)
+                        navController.popBackStack()
+                    },
+                    onBack = { navController.popBackStack() },
+                )
             }
             composable<BestFor> {
                 BestForRoute(

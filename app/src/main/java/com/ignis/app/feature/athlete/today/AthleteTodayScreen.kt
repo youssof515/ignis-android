@@ -40,6 +40,7 @@ import com.ignis.app.domain.model.LinkedPerson
 @Composable
 fun AthleteTodayRoute(
     onPreviewWorkoutComplete: () -> Unit = {},
+    onOpenExercise: (String) -> Unit = {},
     viewModel: AthleteTodayViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -53,6 +54,7 @@ fun AthleteTodayRoute(
         onSaveWeightClick = viewModel::onSaveWeightClick,
         onEditWeightClick = viewModel::onEditWeightClick,
         onPreviewWorkoutComplete = onPreviewWorkoutComplete,
+        programCard = { com.ignis.app.feature.coach.training.MyProgramCardRoute(onOpenExercise) },
     )
 }
 
@@ -66,6 +68,7 @@ fun AthleteTodayScreen(
     onSaveWeightClick: () -> Unit = {},
     onEditWeightClick: () -> Unit = {},
     onPreviewWorkoutComplete: (() -> Unit)? = null,
+    programCard: @Composable () -> Unit = {},
 ) {
     Column(
         modifier = Modifier
@@ -84,6 +87,8 @@ fun AthleteTodayScreen(
             Text(uiState.welcome, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
             Text(uiState.message, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        Spacer(Modifier.height(16.dp))
+        programCard()
         Spacer(Modifier.height(16.dp))
         when {
             uiState.coach != null -> CoachCard(uiState.coach)

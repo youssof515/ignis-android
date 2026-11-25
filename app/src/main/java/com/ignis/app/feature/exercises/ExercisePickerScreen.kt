@@ -37,11 +37,12 @@ import com.ignis.app.ui.theme.ErrorRed
 @Composable
 fun ExercisePickerRoute(
     onPick: (Exercise) -> Unit,
+    onBack: (() -> Unit)? = null,
     viewModel: ExercisePickerViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.onScreenShown() }
-    ExercisePickerScreen(uiState, viewModel::onQueryChange, viewModel::onGroupSelected, viewModel::onRetry, onPick)
+    ExercisePickerScreen(uiState, viewModel::onQueryChange, viewModel::onGroupSelected, viewModel::onRetry, onPick, onBack)
 }
 
 @Composable
@@ -51,9 +52,10 @@ fun ExercisePickerScreen(
     onGroupSelected: (ExerciseGroup?) -> Unit,
     onRetry: () -> Unit,
     onPick: (Exercise) -> Unit,
+    onBack: (() -> Unit)? = null,
 ) {
     Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 24.dp)) {
-        Spacer(Modifier.height(24.dp))
+        if (onBack != null) BackButton(onBack) else Spacer(Modifier.height(24.dp))
         Text("EXERCISES", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.onBackground)
         Spacer(Modifier.height(12.dp))
         IgnisTextField(

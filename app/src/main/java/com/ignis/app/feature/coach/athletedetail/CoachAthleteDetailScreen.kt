@@ -69,12 +69,12 @@ import java.time.format.FormatStyle
 fun CoachAthleteDetailRoute(viewModel: CoachAthleteDetailViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.onScreenShown() }
-    CoachAthleteDetailScreen(uiState, onRetry = viewModel::onScreenShown)
+    CoachAthleteDetailScreen(uiState, onRetry = viewModel::onScreenShown, programCard = { com.ignis.app.feature.coach.training.AthleteProgramCardRoute() })
 }
 
 /** View only: nothing on this screen can change data. */
 @Composable
-fun CoachAthleteDetailScreen(uiState: CoachAthleteDetailUiState, onRetry: () -> Unit) {
+fun CoachAthleteDetailScreen(uiState: CoachAthleteDetailUiState, onRetry: () -> Unit, programCard: @Composable () -> Unit = {}) {
     val scroll = rememberScrollState()
     Column(
         modifier = Modifier
@@ -91,6 +91,9 @@ fun CoachAthleteDetailScreen(uiState: CoachAthleteDetailUiState, onRetry: () -> 
                 Pill("View only")
             }
         }
+
+        // The athlete's program (Mission 10). Ending it changes the coach's own assignment, never athlete data.
+        programCard()
 
         when {
             uiState.isLoading -> Box(Modifier.fillMaxWidth().height(160.dp), contentAlignment = Alignment.Center) {

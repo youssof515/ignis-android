@@ -15,6 +15,10 @@ import kotlinx.serialization.Serializable
 @Serializable data object CoachHome
 @Serializable data object CoachAthletes
 @Serializable data object CoachTraining
+/** [programId] null = a new program. */
+@Serializable data class ProgramEditor(val programId: String? = null)
+/** The exercise picker in pick mode: returns the slug to the editor through the back stack. */
+@Serializable data object ProgramExercisePicker
 @Serializable data object CoachNutrition
 /** The best exercises of one group. [group] is the server value of an ExerciseGroup. */
 @Serializable data class BestFor(val group: String)
