@@ -57,4 +57,8 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindExerciseCache(impl: DataStoreExerciseCache): ExerciseCache
+
+    @Binds
+    @Singleton
+    abstract fun bindProgramRepository(impl: com.ignis.app.data.remote.SupabaseProgramRepository): com.ignis.app.domain.repository.ProgramRepository
 }
