@@ -1,0 +1,23 @@
+# build output
+.gradle/
+build/
+/build
+/app/build
+.kotlin/
+*.apk
+*.aab
+
+# local machine and secrets (never commit)
+local.properties
+*.keystore
+*.jks
+.env
+.env.*
+
+# IDE
+.idea/
+*.iml
+
+# JVM crash logs
+hs_err_pid*.log
+replay_pid*.log

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Region names: one string per region of the body drawing (same names as body_paths*.json). -->
+    <string name="region_abs_lower">Lower abs</string>
+    <string name="region_abs_upper">Upper abs</string>
+    <string name="region_biceps_femoris">Biceps femoris</string>
+    <string name="region_biceps_long">Biceps long head</string>
+    <string name="region_biceps_short">Biceps short head</string>
+    <string name="region_brachialis">Brachialis</string>
+    <string name="region_chest_lower">Lower chest</string>
+    <string name="region_chest_mid">Middle chest</string>
+    <string name="region_chest_upper">Upper chest</string>
+    <string name="region_forearm_extensors">Forearm extensors</string>
+    <string name="region_forearm_flexors">Forearm flexors</string>
+    <string name="region_front_delts">Front delts</string>
+    <string name="region_gastrocnemius">Gastrocnemius</string>
+    <string name="region_glute_max">Gluteus maximus</string>
+    <string name="region_glute_med">Gluteus medius</string>
+    <string name="region_lats">Lats</string>
+    <string name="region_lower_back">Lower back</string>
+    <string name="region_obliques">Obliques</string>
+    <string name="region_rear_delts">Rear delts</string>
+    <string name="region_rectus_femoris">Rectus femoris</string>
+    <string name="region_semitendinosus">Semitendinosus</string>
+    <string name="region_side_delts">Side delts</string>
+    <string name="region_soleus">Soleus</string>
+    <string name="region_triceps_lateral">Triceps lateral head</string>
+    <string name="region_triceps_long">Triceps long head</string>
+    <string name="region_triceps_medial">Triceps medial head</string>
+    <string name="region_upper_back">Upper back</string>
+    <string name="region_upper_traps">Upper traps</string>
+    <string name="region_vastus_lateralis">Vastus lateralis</string>
+    <string name="region_vastus_medialis">Vastus medialis</string>
+    <!-- Technique tips: icon + two words. -->
+    <string name="tip_elbow_still">Elbows still</string>
+    <string name="tip_full_stretch">Full stretch</string>
+    <string name="tip_slow_3s">3 s down</string>
+    <string name="tip_to_shoulder">To shoulder</string>
+    <string name="tip_no_swing">No swing</string>
+    <string name="tip_arm_on_pad">Arm on pad</string>
+</resources>

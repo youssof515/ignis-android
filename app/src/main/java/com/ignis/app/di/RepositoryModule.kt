@@ -1,0 +1,60 @@
+package com.ignis.app.di
+
+import com.ignis.app.data.local.DataStoreRoleRepository
+import com.ignis.app.data.remote.SupabaseAuthRepository
+import com.ignis.app.data.exercise.DataStoreExerciseCache
+import com.ignis.app.data.exercise.ExerciseCache
+import com.ignis.app.data.exercise.ExerciseRemoteSource
+import com.ignis.app.data.exercise.SupabaseExerciseRemoteSource
+import com.ignis.app.data.local.DataStoreThemeCache
+import com.ignis.app.data.remote.SupabaseAthleteProfileRepository
+import com.ignis.app.domain.repository.ThemeCache
+import com.ignis.app.data.remote.SupabaseCoachingRepository
+import com.ignis.app.data.remote.SupabaseDashboardRepository
+import com.ignis.app.domain.repository.DashboardRepository
+import com.ignis.app.domain.repository.AthleteProfileRepository
+import com.ignis.app.domain.repository.CoachingRepository
+import com.ignis.app.domain.repository.AuthRepository
+import com.ignis.app.domain.repository.RoleRepository
+import dagger.Binds
+import dagger.Module
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+abstract class RepositoryModule {
+    /** Only remembers the role picked on Welcome; the server profile is the source of truth. */
+    @Binds
+    @Singleton
+    abstract fun bindRoleRepository(impl: DataStoreRoleRepository): RoleRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindAuthRepository(impl: SupabaseAuthRepository): AuthRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindCoachingRepository(impl: SupabaseCoachingRepository): CoachingRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindAthleteProfileRepository(impl: SupabaseAthleteProfileRepository): AthleteProfileRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindDashboardRepository(impl: SupabaseDashboardRepository): DashboardRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindThemeCache(impl: DataStoreThemeCache): ThemeCache
+
+    @Binds
+    @Singleton
+    abstract fun bindExerciseRemoteSource(impl: SupabaseExerciseRemoteSource): ExerciseRemoteSource
+
+    @Binds
+    @Singleton
+    abstract fun bindExerciseCache(impl: DataStoreExerciseCache): ExerciseCache
+}
