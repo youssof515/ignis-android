@@ -75,6 +75,9 @@ class ExerciseMediaRepository(private val loadManifest: () -> Map<String, Exerci
         else -> media[slug]?.male
     }
 
+    /** Every slug that has female pictures, with them (for the debug startup check). */
+    fun femaleEntries(): Map<String, MediaPair> = media.mapNotNull { (slug, m) -> m.female?.let { slug to it } }.toMap()
+
     private companion object {
         const val MANIFEST = "exercise_media/manifest.json"
     }

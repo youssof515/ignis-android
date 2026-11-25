@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Debug builds only: renders SleekFemaleBody for the screenshot check (adb shell am start -n com.ignis.app/.debug.SleekGalleryActivity). -->
+        <activity
+            android:name=".debug.SleekGalleryActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Ignis" />
+    </application>
+</manifest>

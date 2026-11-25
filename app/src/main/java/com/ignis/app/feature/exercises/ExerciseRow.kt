@@ -53,7 +53,11 @@ fun ExerciseRow(exercise: Exercise, gender: Gender?, thumbnail: String?, onClick
                 // The END picture (or the single one) of the athlete's own body; no picture -> the body drawing.
                 ExercisePicture(thumbnail, contentDescription = null, modifier = thumbShape)
             } else {
-                BodyThumbnail(exercise = exercise, gender = gender, cropTo = Crop.TARGETS, modifier = thumbShape)
+                if (gender == Gender.FEMALE) {
+                    com.ignis.app.ui.body.SleekFemaleBody(exercise, thumbShape, Crop.TARGETS)
+                } else {
+                    BodyThumbnail(exercise = exercise, gender = gender, cropTo = Crop.TARGETS, modifier = thumbShape)
+                }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(

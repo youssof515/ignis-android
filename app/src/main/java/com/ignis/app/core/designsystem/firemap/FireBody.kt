@@ -276,7 +276,7 @@ private fun Flames(
 }
 
 /** Below Android 13: a soft orange band that drifts upward, with a gentle alpha flicker. */
-private fun DrawScope.drawGradientFlicker(shape: RegionShape, phase: Float, flicker: Float, intensity: Float, tint: Color) {
+internal fun DrawScope.drawGradientFlicker(shape: RegionShape, phase: Float, flicker: Float, intensity: Float, tint: Color) {
     val b = shape.gradientBounds
     val height = (b.bottom - b.top).coerceAtLeast(1f)
     val shift = -phase * height

@@ -98,6 +98,8 @@ data class ExerciseCardUiState(
     /** Start/End (or single) pictures of the shown exercise for the athlete's body; null = none, show the body instead. */
     val media: MediaPair? = null,
     val thumbnails: Map<String, String> = emptyMap(),
+    /** Pictures of the next exercise in the same group, preloaded so the next card opens at once. */
+    val nextMedia: MediaPair? = null,
 )
 
 @HiltViewModel
@@ -127,6 +129,7 @@ class ExerciseCardViewModel @Inject constructor(
                         it.copy(
                             isLoading = false, errorMessage = null, exercise = shown, alternatives = alternatives,
                             media = media.mediaFor(shown.slug, gender), thumbnails = media.thumbnails(alternatives, gender),
+                            nextMedia = nextInGroup(shown)?.let { next -> media.mediaFor(next.slug, gender) },
                         )
                     }
                 }
@@ -134,6 +137,12 @@ class ExerciseCardViewModel @Inject constructor(
                 _uiState.update { it.copy(isLoading = false, errorMessage = LOAD_ERROR) }
             }
         }
+    }
+
+    private fun nextInGroup(exercise: Exercise): Exercise? {
+        val group = repository.byGroup(exercise.group)
+        val i = group.indexOfFirst { it.slug == exercise.slug }
+        return if (i >= 0) group.getOrNull(i + 1) else null
     }
 
     fun onRetry() {

@@ -29,6 +29,7 @@ Screenshots are in `docs/screens/` (`sheet_*.jpg` are side-by-side sheets). ✅ 
 | Profile | ✅ `ma_profile` | ✅ `fa_profile` | – | – |
 | Settings → About → Credits | ✅ `ma_settings`, `ma_credits` | ✅ `fa_settings`, `fa_credits` | ✅ `mc_settings`, `mc_credits` | ✅ `fc_settings`, `fc_credits` |
 | Theme follows account gender | ✅ red | ✅ violet | ✅ red | ✅ violet |
+| Exercise visuals | ✅ RepDB recolor | ✅ IGNIS sleek (20 slugs START→END, SleekFemaleBody fallback) | ✅ RepDB recolor | ✅ IGNIS sleek |
 
 Profile and Settings are the same composables for both genders; only the palette differs (`sheet_parity_settings.jpg`).
 

@@ -48,6 +48,7 @@ import com.ignis.app.domain.model.Gender
 import com.ignis.app.domain.model.BodyView
 import com.ignis.app.domain.model.Motion
 import com.ignis.app.ui.body.ExerciseMotion
+import com.ignis.app.ui.body.SleekFemaleBody
 import com.ignis.app.ui.body.BodyRegionsView
 import com.ignis.app.ui.body.BodyThumbnail
 import com.ignis.app.ui.body.Crop
@@ -133,6 +134,13 @@ private fun CardContent(
     onSwapClick: () -> Unit,
 ) {
     val media = uiState.media
+    val context = androidx.compose.ui.platform.LocalContext.current
+    // Coil keeps decoded pictures in its memory cache: load this card's pair and the next card's pair once.
+    LaunchedEffect(media, uiState.nextMedia) {
+        listOfNotNull(media, uiState.nextMedia)
+            .flatMap { listOfNotNull(it.start, it.end, it.single) }
+            .forEach { preloadExercisePicture(context, it) }
+    }
     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         if (exercise.isTopPick) Row { Pill("Top pick") }
         Text(
@@ -153,14 +161,21 @@ private fun CardContent(
 
         // MOVE PANEL: Start -> End pictures of the athlete's own body; no picture -> the body drawing, large.
         if (media != null) {
-            MovePanel(media, exercise.name)
+            if (uiState.gender == Gender.FEMALE) {
+                MovePanel(media, exercise.name, holdMs = 1_200L, fadeMs = 400)
+            } else {
+                MovePanel(media, exercise.name)
+            }
         } else {
             Box(
                 Modifier.fillMaxWidth().height(352.dp).clip(RoundedCornerShape(24.dp)).background(GlassSurface),
                 contentAlignment = Alignment.Center,
             ) {
                 // No picture: the animated body for curls and raises (9F), the still body for everything else. Never a male picture.
-                if (exercise.motion != Motion.NONE) {
+                if (uiState.gender == Gender.FEMALE) {
+                    // 9H: the IGNIS sleek female body, strongest muscles burning.
+                    SleekFemaleBody(exercise, Modifier.fillMaxSize(), Crop.FULL, animated = true)
+                } else if (exercise.motion != Motion.NONE) {
                     ExerciseMotion(exercise, uiState.gender, Modifier.fillMaxSize())
                 } else {
                     BodyThumbnail(exercise, Modifier.fillMaxSize(), Crop.FULL, uiState.gender)

@@ -47,6 +47,11 @@ import kotlinx.coroutines.delay
 
 private const val FRAME_MS = 1200L
 
+/** Puts an assets picture in Coil's memory cache before it is shown. */
+fun preloadExercisePicture(context: android.content.Context, path: String) {
+    coil.Coil.imageLoader(context).enqueue(coil.request.ImageRequest.Builder(context).data("file:///android_asset/$path").build())
+}
+
 /** A picture from the assets folder (for example `exercise_media/male/dumbbell_curl_end.webp`). Never recoloured or edited. */
 @Composable
 fun ExercisePicture(path: String, contentDescription: String?, modifier: Modifier = Modifier, scale: ContentScale = ContentScale.Crop) {
@@ -63,7 +68,14 @@ fun ExercisePicture(path: String, contentDescription: String?, modifier: Modifie
  * (off by default; not offered when the device asks for reduced motion). A single picture is shown centred.
  */
 @Composable
-fun MovePanel(media: MediaPair, name: String, modifier: Modifier = Modifier) {
+fun MovePanel(
+    media: MediaPair,
+    name: String,
+    modifier: Modifier = Modifier,
+    /** How long each picture stays fully visible, and the crossfade between them. Female (9H): 1.2 s + 400 ms. */
+    holdMs: Long = FRAME_MS / 2,
+    fadeMs: Int = FRAME_MS.toInt() / 2,
+) {
     val shape = RoundedCornerShape(24.dp)
     val reduced = isReducedMotion(LocalContext.current)
     var looping by remember { mutableStateOf(false) }
@@ -71,8 +83,9 @@ fun MovePanel(media: MediaPair, name: String, modifier: Modifier = Modifier) {
     LaunchedEffect(looping) {
         showEnd = false
         while (looping) {
-            delay(FRAME_MS)
+            delay(holdMs)
             showEnd = !showEnd
+            delay(fadeMs.toLong())
         }
     }
     Box(
@@ -95,7 +108,7 @@ fun MovePanel(media: MediaPair, name: String, modifier: Modifier = Modifier) {
             media.single != null && !media.hasPair ->
                 ExercisePicture(media.single, name, Modifier.fillMaxWidth().height(220.dp), ContentScale.Fit)
             looping -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Crossfade(showEnd, animationSpec = tween(FRAME_MS.toInt() / 2), label = "move") { end ->
+                Crossfade(showEnd, animationSpec = tween(fadeMs), label = "move") { end ->
                     ExercisePicture((if (end) media.end else media.start).orEmpty(), name, Modifier.fillMaxWidth().height(220.dp), ContentScale.Fit)
                 }
                 PositionLabel(if (showEnd) "END" else "START", highlighted = showEnd)
