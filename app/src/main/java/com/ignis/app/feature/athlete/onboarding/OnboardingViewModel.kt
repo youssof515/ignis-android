@@ -95,7 +95,7 @@ class OnboardingViewModel @Inject constructor(
             // The athlete profile still has a "sex" column: it is filled from the account's gender.
             val sex = account?.gender?.toSex()
             if (athleteId == null || sex == null) {
-                _uiState.value = _uiState.value.copy(isSaving = false, saveError = "Something went wrong, try again")
+                _uiState.value = _uiState.value.copy(isSaving = false, saveError = com.ignis.app.feature.common.UiErrorMessages.GENERIC)
                 return@launch
             }
             val profile = AthleteProfile(

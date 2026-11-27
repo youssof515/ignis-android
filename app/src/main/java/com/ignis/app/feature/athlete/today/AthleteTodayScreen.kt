@@ -54,7 +54,7 @@ fun AthleteTodayRoute(
         onSaveWeightClick = viewModel::onSaveWeightClick,
         onEditWeightClick = viewModel::onEditWeightClick,
         onPreviewWorkoutComplete = onPreviewWorkoutComplete,
-        programCard = { com.ignis.app.feature.coach.training.MyProgramCardRoute(onOpenExercise) },
+        programCard = { com.ignis.app.feature.coach.training.MyProgramCardRoute(onOpenExercise, refreshKey = uiState.coach?.id) },
     )
 }
 

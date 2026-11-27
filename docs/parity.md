@@ -46,3 +46,23 @@ Profile and Settings are the same composables for both genders; only the palette
 
 - `athlete1@example.com` shows "Sex: Male" in Profile. New onboarding fills it from the account gender (ember1 shows Male), so this is old test data
   saved before the gender existed. Fix the row in SQL or edit it in the app.
+
+## Programs (Mission 10)
+
+Checked on 2026-11-27 with coach1 (Ember, male) and coach2 (Violet, female); same screens, only the palette and the
+coach's own body in the volume preview differ. Screenshots in `docs/screens/9h/` (`sheet_c1_*`, `sheet_c2_*`, `sheet_today`, `sheet_probes`).
+
+| Screen / feature | Male coach (coach1) | Female coach (coach2) |
+|---|---|---|
+| Programs list (goal pill, days/week, weeks, Assigned to N, Active/Archived) | ✅ | ✅ |
+| Editor (name, goal, weeks, days, exercises, reorder, edit sheet) | ✅ | ✅ |
+| Volume preview (coach's own body and palette) | ✅ red, male body | ✅ violet, female body |
+| Duplicate / Archive / Restore | ✅ | (same code path) |
+| Assign sheet (+ "This replaces …") | ✅ | ✅ |
+| Athlete detail: active program + End program | ✅ | (same screen) |
+
+| Athlete Today "My program" | Male athlete | Female athlete |
+|---|---|---|
+| No coach: no card, no error | ✅ ember1 | ✅ violet1 (before linking) |
+| Coach, no program: "Your coach hasn't assigned a program yet." | (same code) | ✅ violet1 |
+| Coach + program: name, coach, week X of Y, today's exercises | (same code) | ✅ athlete1, violet1 |

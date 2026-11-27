@@ -98,7 +98,18 @@ private fun RootGraph(target: Target, role: UserRole?) {
                 }
             }
         }
-        composable<CoachShell> { CoachShellScreen() }
+        composable<CoachShell> {
+            if (role == UserRole.COACH) {
+                CoachShellScreen()
+            } else {
+                // Guard: the coach screens (programs, editor, assign) are for coaches only. Anyone else goes home.
+                LaunchedEffect(role) {
+                    val home = if (role == UserRole.ATHLETE) Target.ATHLETE else Target.WELCOME
+                    appliedTarget.value = home
+                    navController.openTarget(home)
+                }
+            }
+        }
         composable<AthleteShell> { AthleteShellScreen() }
     }
 

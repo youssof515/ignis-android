@@ -29,13 +29,20 @@ class MediaStartupCheck @Inject constructor(
     fun runInDebug(scope: CoroutineScope) {
         if (!BuildConfig.DEBUG) return
         scope.launch(Dispatchers.IO) {
-            val library = runCatching { exercises.all().map { it.slug }.toSet() }.getOrNull()
-            if (library.isNullOrEmpty()) {
+            // Before sign-in the library is not readable (RLS) and a fresh install has no cache: try again for ~2 minutes.
+            var library: Set<String>? = null
+            for (attempt in 1..12) {
+                library = runCatching { exercises.all().map { it.slug }.toSet() }.getOrNull()?.takeIf { it.isNotEmpty() }
+                if (library != null) break
+                kotlinx.coroutines.delay(10_000)
+            }
+            val slugs = library
+            if (slugs == null) {
                 debugLog { "MEDIA_CHECK skipped: exercise library not available" }
                 return@launch
             }
             val female = media.femaleEntries()
-            val missing = missingFemaleMedia(female, library) { path -> runCatching { context.assets.open(path).close() }.isSuccess }
+            val missing = missingFemaleMedia(female, slugs) { path -> runCatching { context.assets.open(path).close() }.isSuccess }
             missing.forEach { slug -> debugLog { "MEDIA_MISSING female $slug" } }
             debugLog { "MEDIA_CHECK female: ${female.size} slugs, ${missing.size} missing" }
         }

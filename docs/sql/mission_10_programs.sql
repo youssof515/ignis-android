@@ -1,5 +1,5 @@
 -- =====================================================================================
--- MISSION 10: Coach Program Builder
+-- MISSION 10: Coach Program Builder (FULL: includes public.is_coach(); only coaches can create programs)
 -- programs -> program_days -> program_exercises, program_assignments, RLS, RPCs.
 --
 -- Idempotent: safe to run more than once (create ... if not exists, drop policy if exists,
@@ -189,6 +189,18 @@ grant execute on function public.is_program_owner(uuid) to authenticated;
 grant execute on function public.is_program_assigned_to_me(uuid) to authenticated;
 grant execute on function public.program_of_day(uuid) to authenticated;
 
+create or replace function public.is_coach()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+    select exists (select 1 from public.profiles where id = auth.uid() and role::text = 'coach');
+$$;
+revoke all on function public.is_coach() from public;
+grant execute on function public.is_coach() to authenticated;
+
 alter table public.programs            enable row level security;
 alter table public.program_days        enable row level security;
 alter table public.program_exercises   enable row level security;
@@ -199,7 +211,7 @@ drop policy if exists programs_owner_all on public.programs;
 create policy programs_owner_all on public.programs
     for all to authenticated
     using (coach_id = auth.uid())
-    with check (coach_id = auth.uid());
+    with check (coach_id = auth.uid() and public.is_coach());
 
 drop policy if exists programs_athlete_select on public.programs;
 create policy programs_athlete_select on public.programs

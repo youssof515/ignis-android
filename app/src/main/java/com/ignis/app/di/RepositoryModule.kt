@@ -60,5 +60,5 @@ abstract class RepositoryModule {
 
     @Binds
     @Singleton
-    abstract fun bindProgramRepository(impl: com.ignis.app.data.remote.SupabaseProgramRepository): com.ignis.app.domain.repository.ProgramRepository
+    abstract fun bindProgramRepository(impl: com.ignis.app.data.remote.RoleGuardedProgramRepository): com.ignis.app.domain.repository.ProgramRepository
 }

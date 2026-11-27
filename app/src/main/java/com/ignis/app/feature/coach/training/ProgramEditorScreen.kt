@@ -46,6 +46,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -318,8 +321,9 @@ private fun VolumePreviewSheet(preview: ProgramVolumePreviewUseCase.Preview, gen
             FilterPill("Front", selected = view == FireBodyView.FRONT, onClick = { view = FireBodyView.FRONT })
             FilterPill("Back", selected = view == FireBodyView.BACK, onClick = { view = FireBodyView.BACK })
         }
-        Box(Modifier.fillMaxWidth().height(420.dp), contentAlignment = Alignment.Center) {
-            FireBody(view = view, levels = preview.bodyLevels, selectedGroup = null, onGroupTap = null, modifier = Modifier.fillMaxSize(), gender = gender)
+        // The body is drawn to its width: keep it at a body-like aspect inside the box so it never covers the header.
+        Box(Modifier.fillMaxWidth().height(420.dp).clipToBounds(), contentAlignment = Alignment.Center) {
+            FireBody(view = view, levels = preview.bodyLevels, selectedGroup = null, onGroupTap = null, modifier = Modifier.fillMaxHeight().aspectRatio(0.5f), gender = gender)
         }
         FireLegend(Modifier.fillMaxWidth())
         Spacer(Modifier.height(16.dp))

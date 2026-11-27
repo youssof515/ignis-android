@@ -65,7 +65,7 @@ class CoachAthletesViewModelTest {
         repo.athletes = Result.failure(LinkException(LinkError.Network))
         val vm = viewModel()
         vm.onScreenShown()
-        assertEquals("No internet connection", vm.uiState.value.errorMessage)
+        assertEquals("No connection, try again", vm.uiState.value.errorMessage)
 
         repo.athletes = Result.success(listOf(sam))
         vm.onRetry()

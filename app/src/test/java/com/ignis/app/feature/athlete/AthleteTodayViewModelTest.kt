@@ -110,7 +110,7 @@ class AthleteTodayViewModelTest {
             LinkError.CodeUsed to "This code was already used",
             LinkError.CodeExpired to "This code has expired, ask your coach for a new one",
             LinkError.AlreadyHasCoach to "You already have a coach",
-            LinkError.Network to "No internet connection",
+            LinkError.Network to "No connection, try again",
         )
         expected.forEach { (error, message) ->
             coaching.acceptResult = { Result.failure(LinkException(error)) }

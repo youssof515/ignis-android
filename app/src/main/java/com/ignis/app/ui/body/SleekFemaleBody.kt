@@ -194,6 +194,8 @@ fun SleekFemaleBody(
     }
     val fire = VioletPalette.fire
 
+    // The blurred rim is expensive; cropped thumbnails in scrolling lists get the cheap halo instead.
+    val blurRim = crop == Crop.FULL
     Canvas(modifier.clipToBounds()) {
         val viewport = viewportFor(crop, shapes, byRegion, size.width / size.height)
         val s = size.width / viewport.width
@@ -201,7 +203,7 @@ fun SleekFemaleBody(
             translate(-viewport.left * s, -viewport.top * s)
             scale(s, s, pivot = Offset.Zero)
         }) {
-            drawRim(layers, rimRadiusPx / s) // g. rim glow, behind everything
+            drawRim(layers, if (blurRim) rimRadiusPx / s else 0f) // g. rim glow, behind everything
             layers.parts.forEach { part -> // a. underlay fuses the parts into one silhouette
                 drawPath(part.path, SleekUnderlay)
                 drawPath(part.path, SleekUnderlay, style = Stroke(part.stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
@@ -224,7 +226,7 @@ fun SleekFemaleBody(
 
 /**
  * g. The violet rim: the whole silhouette in #B13BFF at 55% with a BlurMaskFilter, drawn behind the body.
- * A hardware canvas supports BlurMaskFilter from API 28; older phones get a soft unblurred halo instead.
+ * A hardware canvas supports BlurMaskFilter from API 28; older phones (and list thumbnails, radius 0) get a soft unblurred halo.
  */
 private fun DrawScope.drawRim(layers: SleekLayers, radius: Float) {
     if (Build.VERSION.SDK_INT < 28 || radius <= 0f) {

@@ -8,10 +8,10 @@ fun LinkError.toMessage(): String = when (this) {
     LinkError.CodeUsed -> "This code was already used"
     LinkError.CodeExpired -> "This code has expired, ask your coach for a new one"
     LinkError.AlreadyHasCoach -> "You already have a coach"
-    LinkError.NotAllowed -> "This account can't do that"
-    LinkError.Network -> "No internet connection"
-    is LinkError.Unknown -> "Something went wrong, try again"
+    LinkError.NotAllowed -> com.ignis.app.feature.common.UiErrorMessages.NOT_ALLOWED
+    LinkError.Network -> com.ignis.app.feature.common.UiErrorMessages.NO_CONNECTION
+    is LinkError.Unknown -> com.ignis.app.feature.common.UiErrorMessages.GENERIC
 }
 
 fun Throwable.toLinkMessage(): String =
-    (this as? LinkException)?.error?.toMessage() ?: "Something went wrong, try again"
+    (this as? LinkException)?.error?.toMessage() ?: com.ignis.app.feature.common.UiErrorMessages.of(this)

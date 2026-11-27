@@ -1,0 +1,155 @@
+package com.ignis.app.debug
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.ignis.app.core.common.debugLog
+import com.ignis.app.ui.theme.IgnisTheme
+import dagger.hilt.android.AndroidEntryPoint
+import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.query.Columns
+import javax.inject.Inject
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+
+@Serializable
+private data class ProbeProgram(val id: String, @SerialName("coach_id") val coachId: String, val name: String)
+
+@Serializable
+private data class ProbeDay(val id: String, @SerialName("program_id") val programId: String)
+
+/**
+ * Debug builds only (Mission 10 checks): runs as the signed-in user and asks the REAL database what RLS allows.
+ * Start with: adb shell am start -n com.ignis.app/.debug.RlsProbeActivity
+ * Every line is also logged as "RLS_PROBE ...".
+ */
+@AndroidEntryPoint
+class RlsProbeActivity : ComponentActivity() {
+
+    @Inject lateinit var client: SupabaseClient
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            val lines = remember { mutableStateListOf<String>() }
+            LaunchedEffect(Unit) { probe { line -> lines += line; debugLog { "RLS_PROBE $line" } } }
+            IgnisTheme {
+                Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp).verticalScroll(rememberScrollState())) {
+                    Text("RLS probe", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground)
+                    lines.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onBackground) }
+                }
+            }
+        }
+    }
+
+    private suspend fun probe(out: (String) -> Unit) {
+        val me = client.auth.currentUserOrNull()?.id
+        if (me == null) {
+            out("not signed in")
+            return
+        }
+        out("me = ${me.take(8)}…")
+
+        val programs = runCatching {
+            client.from("programs").select(Columns.list("id", "coach_id", "name")).decodeList<ProbeProgram>()
+        }
+        programs.onFailure { out("SELECT programs (no filter): ERROR ${it::class.simpleName}") }
+        val visible = programs.getOrDefault(emptyList())
+        val mine = visible.filter { it.coachId == me }
+        val others = visible.filter { it.coachId != me }
+        out("SELECT programs (no filter): ${visible.size} visible, ${mine.size} mine, ${others.size} of other coaches ${others.map { it.name }}")
+
+        val insertProgram = runCatching {
+            client.from("programs").insert(
+                buildJsonObject {
+                    put("coach_id", me)
+                    put("name", "RLS probe")
+                    put("goal", "general")
+                },
+            ) { select(Columns.list("id", "coach_id", "name")) }.decodeList<ProbeProgram>()
+        }
+        out("INSERT program as myself: " + insertProgram.fold({ "ALLOWED (only right for a coach)" }, { "REFUSED (${shortError(it)})" }))
+        // Never leave a probe row behind.
+        insertProgram.getOrNull()?.forEach { row -> runCatching { client.from("programs").delete { filter { eq("id", row.id) } } } }
+
+        val assignments = runCatching { client.from("program_assignments").select().decodeList<JsonObject>() }
+        out("SELECT program_assignments (no filter): " + assignments.fold({ "${it.size} rows" }, { "ERROR ${it::class.simpleName}" }))
+
+        val insertAssignment = runCatching {
+            client.from("program_assignments").insert(
+                buildJsonObject {
+                    put("program_id", visible.firstOrNull()?.id ?: "00000000-0000-0000-0000-000000000000")
+                    put("coach_id", me)
+                    put("athlete_id", me)
+                },
+            )
+        }
+        out("INSERT program_assignments directly: " + insertAssignment.fold({ "ALLOWED (bad)" }, { "REFUSED (${shortError(it)})" }))
+
+        others.firstOrNull()?.let { other ->
+            val update = runCatching {
+                client.from("programs").update(buildJsonObject { put("name", "hacked") }) {
+                    filter { eq("id", other.id) }
+                    select(Columns.list("id", "coach_id", "name"))
+                }.decodeList<ProbeProgram>()
+            }
+            out("UPDATE someone else's program: " + update.fold({ if (it.isEmpty()) "REFUSED (0 rows changed)" else "ALLOWED (bad)" }, { "REFUSED (${shortError(it)})" }))
+
+            val delete = runCatching {
+                client.from("programs").delete {
+                    filter { eq("id", other.id) }
+                    select(Columns.list("id", "coach_id", "name"))
+                }.decodeList<ProbeProgram>()
+            }
+            out("DELETE someone else's program: " + delete.fold({ if (it.isEmpty()) "REFUSED (0 rows deleted)" else "ALLOWED (bad)" }, { "REFUSED (${shortError(it)})" }))
+
+            val day = runCatching {
+                client.from("program_days").select(Columns.list("id", "program_id")) { filter { eq("program_id", other.id) } }.decodeList<ProbeDay>().firstOrNull()
+            }.getOrNull()
+            if (day != null) {
+                val insertExercise = runCatching {
+                    client.from("program_exercises").insert(
+                        buildJsonObject {
+                            put("day_id", day.id)
+                            put("exercise_id", "00000000-0000-0000-0000-000000000000")
+                            put("position", 99)
+                            put("sets", 3)
+                            put("reps_min", 8)
+                            put("reps_max", 12)
+                        },
+                    )
+                }
+                out("INSERT exercise into someone else's day: " + insertExercise.fold({ "ALLOWED (bad)" }, { "REFUSED (${shortError(it)})" }))
+            }
+        }
+        out("done")
+    }
+
+    private fun shortError(e: Throwable): String {
+        val m = (e.message ?: "").lowercase()
+        return when {
+            "row-level security" in m -> "row-level security"
+            "permission denied" in m || "42501" in m -> "permission denied"
+            "foreign key" in m || "23503" in m -> "foreign key"
+            else -> e::class.simpleName ?: "error"
+        }
+    }
+}
