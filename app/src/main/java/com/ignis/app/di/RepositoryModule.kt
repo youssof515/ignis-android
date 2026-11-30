@@ -61,4 +61,12 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindProgramRepository(impl: com.ignis.app.data.remote.RoleGuardedProgramRepository): com.ignis.app.domain.repository.ProgramRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindWorkoutRepository(impl: com.ignis.app.data.remote.RoleGuardedWorkoutRepository): com.ignis.app.domain.repository.WorkoutRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindWorkoutDraftStore(impl: com.ignis.app.data.local.DataStoreWorkoutDraftStore): com.ignis.app.domain.repository.WorkoutDraftStore
 }
