@@ -1,0 +1,61 @@
+# CLAUDE.md — IGNIS (read this first, then open ONLY the files the task needs)
+
+Rules for how to work: see `AGENTS.md` (branches + PRs, no SQL runs, debug-only tools, report format).
+Architecture rules: see `ARCHITECTURE.md`. Database: see `docs/DATABASE_REVIEW.md`.
+
+## Don't re-explore the project
+This file is the map. Do NOT scan the whole repo at the start of a task.
+- Read only the files named in the mission, plus their direct imports if needed.
+- Use `grep`/Glob with a precise name before opening files. Never read `build/`, `.gradle/`, `docs/screens/`, `*.log`, `app/src/main/assets/exercise_media/**` (binary images).
+- If something here is out of date, fix this file in the same PR.
+
+## Commands (Windows, PowerShell)
+- Build + unit tests: `.\gradlew.bat assembleDebug testDebugUnitTest`
+- One test class: `.\gradlew.bat testDebugUnitTest --tests "com.ignis.app.<package>.<ClassName>"`
+- Release check: `.\gradlew.bat assembleRelease`
+- Install on phone: `.\gradlew.bat installDebug` (phone via adb; if locked/missing, stop and ask)
+- If Gradle says a file is locked: `.\gradlew.bat --stop`, delete `app/build/tmp/kotlin-classes`, rebuild.
+
+## Stack
+Kotlin · Jetpack Compose (Material 3) · MVVM · Hilt · Coroutines/Flow · Navigation Compose · DataStore · Coil · supabase-kt 3.0.2 (Auth, Postgrest, RPC). Keys in `local.properties` → BuildConfig (anon key only).
+
+## Map: `app/src/main/java/com/ignis/app/`
+- `IgnisApplication.kt` (Hilt), `MainActivity.kt`
+- `navigation/` — `IgnisNavHost.kt` (all routes), `Routes.kt`, `RootViewModel.kt` + `RootUiState.kt` (role → Coach/Athlete/Welcome), `ProfileErrorScreen.kt`, `TabNavigation.kt`
+- `di/` — `SupabaseModule`, `RepositoryModule` (interface → impl bindings), `DataStoreModule`, `TimeModule`, `TrainingDataModule`
+- `core/common/` — `Format`, `Initials`, `Log` (debugLog)  (`PerfSwitches`, debug only, arrives with `fix/best-for-jank`)
+- `core/designsystem/` — `Type.kt`; `components/` (GlowButton, GlassCard, IgnisBottomBar, IgnisTextField, RoleCard, GenderCards, StepIndicator…); `firemap/` (BodyMap, BodyMapData, FireBody, FireColors, FireLegend, FlameMeter, PathBounds)
+- `ui/theme/` — `Palettes.kt` (Ember red / Violet / Blend: ALL colors live here), `IgnisTheme`, `ThemeViewModel` (theme from gender, cached per user id), `PaletteAccessors` (`ScreenBackground` arrives with `fix/best-for-jank`)
+- `ui/body/` — `BodyThumbnail`, `Crop`, `ExerciseMotion`, `MotionGeometry`, `SleekFemaleBody`
+- `domain/model/` — UserRole, Gender, UserProfile, AuthState, AuthError, AthleteProfile(+Draft), ProfileEnums, WeightEntry, CoachDashboard, LinkedPerson, LinkError, Exercise, Equipment, Program models
+- `domain/repository/` — interfaces: Auth, AthleteProfile, Coaching, Dashboard, Role, ThemeCache, Program
+- `domain/usecase/` — one class per action (SignIn/Up/Out, invites, profile, weight, NetworkRetry, Program use cases…)
+- `domain/volume/` — `VolumeEngine` (weekly volume per muscle/region), `FireLevel`, `Muscle`, `MuscleRegion`, `VolumeModels`, `RegionTipUseCase` (see `docs/VOLUME_ENGINE.md`)
+- `domain/progression/` — `ProgressionEngine` (next weight after done/failed sets), `Formulas`, models
+- `domain/training/` — `TrainingDataSource` interface
+- `data/remote/` — `SupabaseAuthRepository`, `SupabaseAthleteProfileRepository`, `SupabaseCoachingRepository`, `SupabaseDashboardRepository`, `SupabaseProgramRepository`
+- `data/local/` — `DataStoreRoleRepository`, `DataStoreThemeCache`
+- `data/exercise/` — `ExerciseRepository`, `ExerciseDto`, `ExerciseSources`, `ExerciseMediaRepository` (reads `assets/exercise_media/manifest.json`)
+- `data/sample/` — `SampleTrainingDataSource`
+- `feature/` — each screen = `XxxScreen` + `XxxViewModel` + `XxxUiState`
+  - `welcome/`, `auth/` (signin, signup, gender, AuthMessages)
+  - `athlete/` — `AthleteShell` (tabs), `onboarding/`, `today/` (+ My program card), `progress/` (FireMap), `workout/` (WorkoutComplete), `profile/`
+  - `coach/` — `CoachShell` (tabs), `home/` (dashboard), `athletes/` (list + invites), `athletedetail/`, `training/` (programs list, editor, assign sheet)
+  - `exercises/` — BestFor, ExerciseCard, ExerciseMovePanel, ExercisePicker (also pick mode), ExerciseRow, ViewModels
+  - `profile/` (shared form), `settings/` (About → Credits), `credits/`, `link/`
+- Debug-only screens (RLS probe, sleek gallery) live in `app/src/debug/`.
+
+## Tests: `app/src/test/java/com/ignis/app/`
+Fakes at the root: `FakeAuthRepository`, `FakeAthleteProfileRepository`, `FakeCoachingRepository`, `FakeDashboardRepository`, `FakeProgramRepository`. Tests mirror the main packages.
+
+## Assets
+`app/src/main/assets/` — `body/` (body_paths male/female JSON), `exercise_media/{male,female}/<slug>_start|end.webp` + `manifest.json`, `THIRD_PARTY_NOTICES.md`.
+
+## Database (Supabase, project opqrtfikvgghsaaxaxfe)
+Tables: profiles, athlete_profiles, body_measurements, coach_athletes, invites, exercises, exercise_muscles, exercise_regions, programs, program_days, program_exercises, program_assignments. RPCs: accept_invite, create_invite, remove_link, coach_dashboard, set_my_gender, assign_program, end_assignment. SQL files in `docs/sql/` — write them, never run them.
+
+## Docs
+`docs/parity.md` (male/female parity), `docs/TODO.md` (known debt), `docs/VOLUME_ENGINE.md`, `docs/DATABASE_REVIEW.md`, `docs/MASTER_PROMPT_claude_project.md`.
+
+## Status
+Done: missions 1–10 + 10-fix, DB review fixes. In progress: `fix/best-for-jank`. Next: Mission 11 (workout logger).

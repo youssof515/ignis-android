@@ -1,0 +1,1808 @@
+{
+ "columns": [
+  {
+   "table_name": "athlete_profiles",
+   "column_name": "athlete_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "athlete_profiles",
+   "column_name": "birth_date",
+   "data_type": "date",
+   "udt_name": "date",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "athlete_profiles",
+   "column_name": "sex",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "athlete_profiles",
+   "column_name": "height_cm",
+   "data_type": "numeric",
+   "udt_name": "numeric",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "athlete_profiles",
+   "column_name": "experience",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "athlete_profiles",
+   "column_name": "activity_level",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "athlete_profiles",
+   "column_name": "training_days_per_week",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "athlete_profiles",
+   "column_name": "goal",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "athlete_profiles",
+   "column_name": "updated_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "body_measurements",
+   "column_name": "id",
+   "data_type": "bigint",
+   "udt_name": "int8",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "body_measurements",
+   "column_name": "athlete_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "body_measurements",
+   "column_name": "weight_kg",
+   "data_type": "numeric",
+   "udt_name": "numeric",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "body_measurements",
+   "column_name": "waist_cm",
+   "data_type": "numeric",
+   "udt_name": "numeric",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "body_measurements",
+   "column_name": "recorded_on",
+   "data_type": "date",
+   "udt_name": "date",
+   "is_nullable": "NO",
+   "column_default": "CURRENT_DATE"
+  },
+  {
+   "table_name": "body_measurements",
+   "column_name": "created_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "coach_athletes",
+   "column_name": "coach_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "coach_athletes",
+   "column_name": "athlete_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "coach_athletes",
+   "column_name": "created_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "exercise_muscles",
+   "column_name": "exercise_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "exercise_muscles",
+   "column_name": "muscle",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "exercise_muscles",
+   "column_name": "contribution",
+   "data_type": "numeric",
+   "udt_name": "numeric",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "exercise_regions",
+   "column_name": "exercise_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "exercise_regions",
+   "column_name": "region",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "exercise_regions",
+   "column_name": "level",
+   "data_type": "smallint",
+   "udt_name": "int2",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "exercises",
+   "column_name": "id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": "gen_random_uuid()"
+  },
+  {
+   "table_name": "exercises",
+   "column_name": "name",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "exercises",
+   "column_name": "equipment",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "exercises",
+   "column_name": "is_unilateral",
+   "data_type": "boolean",
+   "udt_name": "bool",
+   "is_nullable": "NO",
+   "column_default": "false"
+  },
+  {
+   "table_name": "exercises",
+   "column_name": "created_by",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "exercises",
+   "column_name": "created_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "exercises",
+   "column_name": "slug",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "exercises",
+   "column_name": "muscle_group",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "exercises",
+   "column_name": "rank",
+   "data_type": "smallint",
+   "udt_name": "int2",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "exercises",
+   "column_name": "flames",
+   "data_type": "smallint",
+   "udt_name": "int2",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "exercises",
+   "column_name": "focus",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "exercises",
+   "column_name": "view",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "exercises",
+   "column_name": "motion",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "NO",
+   "column_default": "'none'::text"
+  },
+  {
+   "table_name": "exercises",
+   "column_name": "tips",
+   "data_type": "ARRAY",
+   "udt_name": "_text",
+   "is_nullable": "NO",
+   "column_default": "'{}'::text[]"
+  },
+  {
+   "table_name": "invites",
+   "column_name": "code",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "invites",
+   "column_name": "coach_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "invites",
+   "column_name": "expires_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "(now() + '7 days'::interval)"
+  },
+  {
+   "table_name": "invites",
+   "column_name": "used_by",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "invites",
+   "column_name": "used_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "invites",
+   "column_name": "created_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "profiles",
+   "column_name": "id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "profiles",
+   "column_name": "role",
+   "data_type": "USER-DEFINED",
+   "udt_name": "user_role",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "profiles",
+   "column_name": "full_name",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "NO",
+   "column_default": "''::text"
+  },
+  {
+   "table_name": "profiles",
+   "column_name": "created_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "profiles",
+   "column_name": "gender",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "program_assignments",
+   "column_name": "id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": "gen_random_uuid()"
+  },
+  {
+   "table_name": "program_assignments",
+   "column_name": "program_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "program_assignments",
+   "column_name": "coach_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "program_assignments",
+   "column_name": "athlete_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "program_assignments",
+   "column_name": "start_date",
+   "data_type": "date",
+   "udt_name": "date",
+   "is_nullable": "NO",
+   "column_default": "CURRENT_DATE"
+  },
+  {
+   "table_name": "program_assignments",
+   "column_name": "status",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "NO",
+   "column_default": "'active'::text"
+  },
+  {
+   "table_name": "program_assignments",
+   "column_name": "created_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "program_days",
+   "column_name": "id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": "gen_random_uuid()"
+  },
+  {
+   "table_name": "program_days",
+   "column_name": "program_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "program_days",
+   "column_name": "day_index",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "program_days",
+   "column_name": "title",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "NO",
+   "column_default": "''::text"
+  },
+  {
+   "table_name": "program_exercises",
+   "column_name": "id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": "gen_random_uuid()"
+  },
+  {
+   "table_name": "program_exercises",
+   "column_name": "day_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "program_exercises",
+   "column_name": "exercise_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "program_exercises",
+   "column_name": "position",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "program_exercises",
+   "column_name": "sets",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "program_exercises",
+   "column_name": "reps_min",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "program_exercises",
+   "column_name": "reps_max",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "program_exercises",
+   "column_name": "rest_seconds",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "is_nullable": "NO",
+   "column_default": "90"
+  },
+  {
+   "table_name": "program_exercises",
+   "column_name": "target_rpe",
+   "data_type": "numeric",
+   "udt_name": "numeric",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "program_exercises",
+   "column_name": "notes",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "programs",
+   "column_name": "id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": "gen_random_uuid()"
+  },
+  {
+   "table_name": "programs",
+   "column_name": "coach_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "programs",
+   "column_name": "name",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "programs",
+   "column_name": "goal",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "programs",
+   "column_name": "weeks",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "is_nullable": "NO",
+   "column_default": "4"
+  },
+  {
+   "table_name": "programs",
+   "column_name": "notes",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "programs",
+   "column_name": "is_archived",
+   "data_type": "boolean",
+   "udt_name": "bool",
+   "is_nullable": "NO",
+   "column_default": "false"
+  },
+  {
+   "table_name": "programs",
+   "column_name": "created_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "programs",
+   "column_name": "updated_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  }
+ ],
+ "constraints": [
+  {
+   "table_name": "athlete_profiles",
+   "conname": "athlete_profiles_activity_level_check",
+   "contype": "c",
+   "def": "CHECK ((activity_level = ANY (ARRAY['sedentary'::text, 'light'::text, 'moderate'::text, 'active'::text, 'very_active'::text])))"
+  },
+  {
+   "table_name": "athlete_profiles",
+   "conname": "athlete_profiles_birth_date_check",
+   "contype": "c",
+   "def": "CHECK (((birth_date > '1920-01-01'::date) AND (birth_date < CURRENT_DATE)))"
+  },
+  {
+   "table_name": "athlete_profiles",
+   "conname": "athlete_profiles_experience_check",
+   "contype": "c",
+   "def": "CHECK ((experience = ANY (ARRAY['beginner'::text, 'intermediate'::text, 'advanced'::text])))"
+  },
+  {
+   "table_name": "athlete_profiles",
+   "conname": "athlete_profiles_goal_check",
+   "contype": "c",
+   "def": "CHECK ((goal = ANY (ARRAY['fat_loss'::text, 'maintenance'::text, 'muscle_gain'::text])))"
+  },
+  {
+   "table_name": "athlete_profiles",
+   "conname": "athlete_profiles_height_cm_check",
+   "contype": "c",
+   "def": "CHECK (((height_cm >= (100)::numeric) AND (height_cm <= (250)::numeric)))"
+  },
+  {
+   "table_name": "athlete_profiles",
+   "conname": "athlete_profiles_sex_check",
+   "contype": "c",
+   "def": "CHECK ((sex = ANY (ARRAY['male'::text, 'female'::text])))"
+  },
+  {
+   "table_name": "athlete_profiles",
+   "conname": "athlete_profiles_training_days_per_week_check",
+   "contype": "c",
+   "def": "CHECK (((training_days_per_week >= 0) AND (training_days_per_week <= 7)))"
+  },
+  {
+   "table_name": "athlete_profiles",
+   "conname": "athlete_profiles_athlete_id_fkey",
+   "contype": "f",
+   "def": "FOREIGN KEY (athlete_id) REFERENCES profiles(id) ON DELETE CASCADE"
+  },
+  {
+   "table_name": "athlete_profiles",
+   "conname": "athlete_profiles_pkey",
+   "contype": "p",
+   "def": "PRIMARY KEY (athlete_id)"
+  },
+  {
+   "table_name": "body_measurements",
+   "conname": "body_measurements_waist_cm_check",
+   "contype": "c",
+   "def": "CHECK (((waist_cm >= (30)::numeric) AND (waist_cm <= (250)::numeric)))"
+  },
+  {
+   "table_name": "body_measurements",
+   "conname": "body_measurements_weight_kg_check",
+   "contype": "c",
+   "def": "CHECK (((weight_kg >= (25)::numeric) AND (weight_kg <= (350)::numeric)))"
+  },
+  {
+   "table_name": "body_measurements",
+   "conname": "body_measurements_athlete_id_fkey",
+   "contype": "f",
+   "def": "FOREIGN KEY (athlete_id) REFERENCES profiles(id) ON DELETE CASCADE"
+  },
+  {
+   "table_name": "body_measurements",
+   "conname": "body_measurements_pkey",
+   "contype": "p",
+   "def": "PRIMARY KEY (id)"
+  },
+  {
+   "table_name": "body_measurements",
+   "conname": "body_measurements_athlete_id_recorded_on_key",
+   "contype": "u",
+   "def": "UNIQUE (athlete_id, recorded_on)"
+  },
+  {
+   "table_name": "coach_athletes",
+   "conname": "coach_athletes_athlete_id_fkey",
+   "contype": "f",
+   "def": "FOREIGN KEY (athlete_id) REFERENCES profiles(id) ON DELETE CASCADE"
+  },
+  {
+   "table_name": "coach_athletes",
+   "conname": "coach_athletes_coach_id_fkey",
+   "contype": "f",
+   "def": "FOREIGN KEY (coach_id) REFERENCES profiles(id) ON DELETE CASCADE"
+  },
+  {
+   "table_name": "coach_athletes",
+   "conname": "coach_athletes_pkey",
+   "contype": "p",
+   "def": "PRIMARY KEY (coach_id, athlete_id)"
+  },
+  {
+   "table_name": "exercise_muscles",
+   "conname": "exercise_muscles_contribution_check",
+   "contype": "c",
+   "def": "CHECK (((contribution > (0)::numeric) AND (contribution <= (1)::numeric)))"
+  },
+  {
+   "table_name": "exercise_muscles",
+   "conname": "exercise_muscles_muscle_check",
+   "contype": "c",
+   "def": "CHECK ((muscle = ANY (ARRAY['chest'::text, 'back'::text, 'front_delts'::text, 'side_delts'::text, 'rear_delts'::text, 'biceps'::text, 'triceps'::text, 'forearms'::text, 'quadriceps'::text, 'hamstrings'::text, 'glutes'::text, 'calves'::text, 'abs'::text, 'traps'::text])))"
+  },
+  {
+   "table_name": "exercise_muscles",
+   "conname": "exercise_muscles_exercise_id_fkey",
+   "contype": "f",
+   "def": "FOREIGN KEY (exercise_id) REFERENCES exercises(id) ON DELETE CASCADE"
+  },
+  {
+   "table_name": "exercise_muscles",
+   "conname": "exercise_muscles_pkey",
+   "contype": "p",
+   "def": "PRIMARY KEY (exercise_id, muscle)"
+  },
+  {
+   "table_name": "exercise_regions",
+   "conname": "exercise_regions_level_check",
+   "contype": "c",
+   "def": "CHECK (((level >= 1) AND (level <= 4)))"
+  },
+  {
+   "table_name": "exercise_regions",
+   "conname": "exercise_regions_exercise_id_fkey",
+   "contype": "f",
+   "def": "FOREIGN KEY (exercise_id) REFERENCES exercises(id) ON DELETE CASCADE"
+  },
+  {
+   "table_name": "exercise_regions",
+   "conname": "exercise_regions_pkey",
+   "contype": "p",
+   "def": "PRIMARY KEY (exercise_id, region)"
+  },
+  {
+   "table_name": "exercises",
+   "conname": "exercises_lib_checks",
+   "contype": "c",
+   "def": "CHECK (((slug IS NULL) OR ((muscle_group = ANY (ARRAY['chest'::text, 'back'::text, 'shoulders'::text, 'biceps'::text, 'triceps'::text, 'quads'::text, 'hamstrings_glutes'::text, 'calves'::text, 'abs'::text])) AND ((flames >= 1) AND (flames <= 3)) AND (view = ANY (ARRAY['front'::text, 'back'::text])) AND (motion = ANY (ARRAY['curl'::text, 'raise'::text, 'none'::text])))))"
+  },
+  {
+   "table_name": "exercises",
+   "conname": "exercises_name_check",
+   "contype": "c",
+   "def": "CHECK (((length(name) >= 2) AND (length(name) <= 80)))"
+  },
+  {
+   "table_name": "exercises",
+   "conname": "exercises_created_by_fkey",
+   "contype": "f",
+   "def": "FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE CASCADE"
+  },
+  {
+   "table_name": "exercises",
+   "conname": "exercises_pkey",
+   "contype": "p",
+   "def": "PRIMARY KEY (id)"
+  },
+  {
+   "table_name": "invites",
+   "conname": "invites_coach_id_fkey",
+   "contype": "f",
+   "def": "FOREIGN KEY (coach_id) REFERENCES profiles(id) ON DELETE CASCADE"
+  },
+  {
+   "table_name": "invites",
+   "conname": "invites_used_by_fkey",
+   "contype": "f",
+   "def": "FOREIGN KEY (used_by) REFERENCES profiles(id) ON DELETE SET NULL"
+  },
+  {
+   "table_name": "invites",
+   "conname": "invites_pkey",
+   "contype": "p",
+   "def": "PRIMARY KEY (code)"
+  },
+  {
+   "table_name": "profiles",
+   "conname": "profiles_gender_check",
+   "contype": "c",
+   "def": "CHECK ((gender = ANY (ARRAY['male'::text, 'female'::text])))"
+  },
+  {
+   "table_name": "profiles",
+   "conname": "profiles_id_fkey",
+   "contype": "f",
+   "def": "FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE"
+  },
+  {
+   "table_name": "profiles",
+   "conname": "profiles_pkey",
+   "contype": "p",
+   "def": "PRIMARY KEY (id)"
+  },
+  {
+   "table_name": "program_assignments",
+   "conname": "program_assignments_status_check",
+   "contype": "c",
+   "def": "CHECK ((status = ANY (ARRAY['active'::text, 'ended'::text])))"
+  },
+  {
+   "table_name": "program_assignments",
+   "conname": "program_assignments_athlete_id_fkey",
+   "contype": "f",
+   "def": "FOREIGN KEY (athlete_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+  },
+  {
+   "table_name": "program_assignments",
+   "conname": "program_assignments_coach_id_fkey",
+   "contype": "f",
+   "def": "FOREIGN KEY (coach_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+  },
+  {
+   "table_name": "program_assignments",
+   "conname": "program_assignments_program_id_fkey",
+   "contype": "f",
+   "def": "FOREIGN KEY (program_id) REFERENCES programs(id) ON DELETE CASCADE"
+  },
+  {
+   "table_name": "program_assignments",
+   "conname": "program_assignments_pkey",
+   "contype": "p",
+   "def": "PRIMARY KEY (id)"
+  },
+  {
+   "table_name": "program_days",
+   "conname": "program_days_day_index_check",
+   "contype": "c",
+   "def": "CHECK (((day_index >= 1) AND (day_index <= 7)))"
+  },
+  {
+   "table_name": "program_days",
+   "conname": "program_days_program_id_fkey",
+   "contype": "f",
+   "def": "FOREIGN KEY (program_id) REFERENCES programs(id) ON DELETE CASCADE"
+  },
+  {
+   "table_name": "program_days",
+   "conname": "program_days_pkey",
+   "contype": "p",
+   "def": "PRIMARY KEY (id)"
+  },
+  {
+   "table_name": "program_days",
+   "conname": "program_days_program_id_day_index_key",
+   "contype": "u",
+   "def": "UNIQUE (program_id, day_index)"
+  },
+  {
+   "table_name": "program_exercises",
+   "conname": "program_exercises_check",
+   "contype": "c",
+   "def": "CHECK (((reps_max >= reps_min) AND (reps_max <= 50)))"
+  },
+  {
+   "table_name": "program_exercises",
+   "conname": "program_exercises_reps_min_check",
+   "contype": "c",
+   "def": "CHECK (((reps_min >= 1) AND (reps_min <= 50)))"
+  },
+  {
+   "table_name": "program_exercises",
+   "conname": "program_exercises_rest_seconds_check",
+   "contype": "c",
+   "def": "CHECK (((rest_seconds >= 15) AND (rest_seconds <= 600)))"
+  },
+  {
+   "table_name": "program_exercises",
+   "conname": "program_exercises_sets_check",
+   "contype": "c",
+   "def": "CHECK (((sets >= 1) AND (sets <= 10)))"
+  },
+  {
+   "table_name": "program_exercises",
+   "conname": "program_exercises_target_rpe_check",
+   "contype": "c",
+   "def": "CHECK (((target_rpe >= (5)::numeric) AND (target_rpe <= (10)::numeric)))"
+  },
+  {
+   "table_name": "program_exercises",
+   "conname": "program_exercises_day_id_fkey",
+   "contype": "f",
+   "def": "FOREIGN KEY (day_id) REFERENCES program_days(id) ON DELETE CASCADE"
+  },
+  {
+   "table_name": "program_exercises",
+   "conname": "program_exercises_exercise_id_fkey",
+   "contype": "f",
+   "def": "FOREIGN KEY (exercise_id) REFERENCES exercises(id)"
+  },
+  {
+   "table_name": "program_exercises",
+   "conname": "program_exercises_pkey",
+   "contype": "p",
+   "def": "PRIMARY KEY (id)"
+  },
+  {
+   "table_name": "program_exercises",
+   "conname": "program_exercises_day_position_key",
+   "contype": "u",
+   "def": "UNIQUE (day_id, \"position\") DEFERRABLE INITIALLY DEFERRED"
+  },
+  {
+   "table_name": "programs",
+   "conname": "programs_goal_check",
+   "contype": "c",
+   "def": "CHECK ((goal = ANY (ARRAY['strength'::text, 'hypertrophy'::text, 'fat_loss'::text, 'general'::text])))"
+  },
+  {
+   "table_name": "programs",
+   "conname": "programs_name_check",
+   "contype": "c",
+   "def": "CHECK (((char_length(btrim(name)) >= 1) AND (char_length(btrim(name)) <= 60)))"
+  },
+  {
+   "table_name": "programs",
+   "conname": "programs_weeks_check",
+   "contype": "c",
+   "def": "CHECK (((weeks >= 1) AND (weeks <= 16)))"
+  },
+  {
+   "table_name": "programs",
+   "conname": "programs_coach_id_fkey",
+   "contype": "f",
+   "def": "FOREIGN KEY (coach_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+  },
+  {
+   "table_name": "programs",
+   "conname": "programs_pkey",
+   "contype": "p",
+   "def": "PRIMARY KEY (id)"
+  }
+ ],
+ "rls": [
+  {
+   "relname": "athlete_profiles",
+   "rls": true,
+   "policies": 4
+  },
+  {
+   "relname": "body_measurements",
+   "rls": true,
+   "policies": 2
+  },
+  {
+   "relname": "coach_athletes",
+   "rls": true,
+   "policies": 1
+  },
+  {
+   "relname": "exercise_muscles",
+   "rls": true,
+   "policies": 2
+  },
+  {
+   "relname": "exercise_regions",
+   "rls": true,
+   "policies": 1
+  },
+  {
+   "relname": "exercises",
+   "rls": true,
+   "policies": 5
+  },
+  {
+   "relname": "invites",
+   "rls": true,
+   "policies": 1
+  },
+  {
+   "relname": "profiles",
+   "rls": true,
+   "policies": 3
+  },
+  {
+   "relname": "program_assignments",
+   "rls": true,
+   "policies": 1
+  },
+  {
+   "relname": "program_days",
+   "rls": true,
+   "policies": 2
+  },
+  {
+   "relname": "program_exercises",
+   "rls": true,
+   "policies": 2
+  },
+  {
+   "relname": "programs",
+   "rls": true,
+   "policies": 2
+  }
+ ],
+ "policies": [
+  {
+   "tablename": "athlete_profiles",
+   "policyname": "Athlete creates own profile",
+   "cmd": "INSERT",
+   "roles": [
+    "public"
+   ],
+   "qual": null,
+   "with_check": "((athlete_id = auth.uid()) AND (my_role() = 'athlete'::user_role))"
+  },
+  {
+   "tablename": "athlete_profiles",
+   "policyname": "Athlete reads own profile",
+   "cmd": "SELECT",
+   "roles": [
+    "public"
+   ],
+   "qual": "(athlete_id = auth.uid())",
+   "with_check": null
+  },
+  {
+   "tablename": "athlete_profiles",
+   "policyname": "Coach reads linked athlete profile",
+   "cmd": "SELECT",
+   "roles": [
+    "public"
+   ],
+   "qual": "is_my_athlete(athlete_id)",
+   "with_check": null
+  },
+  {
+   "tablename": "athlete_profiles",
+   "policyname": "Athlete updates own profile",
+   "cmd": "UPDATE",
+   "roles": [
+    "public"
+   ],
+   "qual": "(athlete_id = auth.uid())",
+   "with_check": "(athlete_id = auth.uid())"
+  },
+  {
+   "tablename": "body_measurements",
+   "policyname": "Athlete manages own measurements",
+   "cmd": "ALL",
+   "roles": [
+    "public"
+   ],
+   "qual": "(athlete_id = auth.uid())",
+   "with_check": "((athlete_id = auth.uid()) AND (my_role() = 'athlete'::user_role))"
+  },
+  {
+   "tablename": "body_measurements",
+   "policyname": "Coach reads linked athlete measurements",
+   "cmd": "SELECT",
+   "roles": [
+    "public"
+   ],
+   "qual": "is_my_athlete(athlete_id)",
+   "with_check": null
+  },
+  {
+   "tablename": "coach_athletes",
+   "policyname": "Members read their links",
+   "cmd": "SELECT",
+   "roles": [
+    "public"
+   ],
+   "qual": "((auth.uid() = coach_id) OR (auth.uid() = athlete_id))",
+   "with_check": null
+  },
+  {
+   "tablename": "exercise_muscles",
+   "policyname": "Coach manages muscles of own exercises",
+   "cmd": "ALL",
+   "roles": [
+    "public"
+   ],
+   "qual": "(EXISTS ( SELECT 1\n   FROM exercises e\n  WHERE ((e.id = exercise_muscles.exercise_id) AND (e.created_by = auth.uid()))))",
+   "with_check": "(EXISTS ( SELECT 1\n   FROM exercises e\n  WHERE ((e.id = exercise_muscles.exercise_id) AND (e.created_by = auth.uid()))))"
+  },
+  {
+   "tablename": "exercise_muscles",
+   "policyname": "Read muscles of visible exercises",
+   "cmd": "SELECT",
+   "roles": [
+    "public"
+   ],
+   "qual": "(EXISTS ( SELECT 1\n   FROM exercises e\n  WHERE (e.id = exercise_muscles.exercise_id)))",
+   "with_check": null
+  },
+  {
+   "tablename": "exercise_regions",
+   "policyname": "exercise regions readable",
+   "cmd": "SELECT",
+   "roles": [
+    "authenticated"
+   ],
+   "qual": "true",
+   "with_check": null
+  },
+  {
+   "tablename": "exercises",
+   "policyname": "Coach deletes own exercises",
+   "cmd": "DELETE",
+   "roles": [
+    "public"
+   ],
+   "qual": "(created_by = auth.uid())",
+   "with_check": null
+  },
+  {
+   "tablename": "exercises",
+   "policyname": "Coach creates own exercises",
+   "cmd": "INSERT",
+   "roles": [
+    "public"
+   ],
+   "qual": null,
+   "with_check": "((created_by = auth.uid()) AND (my_role() = 'coach'::user_role))"
+  },
+  {
+   "tablename": "exercises",
+   "policyname": "Read library, own and coach exercises",
+   "cmd": "SELECT",
+   "roles": [
+    "public"
+   ],
+   "qual": "((created_by IS NULL) OR (created_by = auth.uid()) OR (created_by = my_coach_id()))",
+   "with_check": null
+  },
+  {
+   "tablename": "exercises",
+   "policyname": "library exercises readable",
+   "cmd": "SELECT",
+   "roles": [
+    "authenticated"
+   ],
+   "qual": "(slug IS NOT NULL)",
+   "with_check": null
+  },
+  {
+   "tablename": "exercises",
+   "policyname": "Coach updates own exercises",
+   "cmd": "UPDATE",
+   "roles": [
+    "public"
+   ],
+   "qual": "(created_by = auth.uid())",
+   "with_check": "(created_by = auth.uid())"
+  },
+  {
+   "tablename": "invites",
+   "policyname": "Coach reads own invites",
+   "cmd": "SELECT",
+   "roles": [
+    "public"
+   ],
+   "qual": "(auth.uid() = coach_id)",
+   "with_check": null
+  },
+  {
+   "tablename": "profiles",
+   "policyname": "Read linked profiles",
+   "cmd": "SELECT",
+   "roles": [
+    "public"
+   ],
+   "qual": "(EXISTS ( SELECT 1\n   FROM coach_athletes ca\n  WHERE (((ca.coach_id = auth.uid()) AND (ca.athlete_id = profiles.id)) OR ((ca.athlete_id = auth.uid()) AND (ca.coach_id = profiles.id)))))",
+   "with_check": null
+  },
+  {
+   "tablename": "profiles",
+   "policyname": "Users read own profile",
+   "cmd": "SELECT",
+   "roles": [
+    "public"
+   ],
+   "qual": "(auth.uid() = id)",
+   "with_check": null
+  },
+  {
+   "tablename": "profiles",
+   "policyname": "Users update own profile",
+   "cmd": "UPDATE",
+   "roles": [
+    "public"
+   ],
+   "qual": "(auth.uid() = id)",
+   "with_check": "(auth.uid() = id)"
+  },
+  {
+   "tablename": "program_assignments",
+   "policyname": "program_assignments_select",
+   "cmd": "SELECT",
+   "roles": [
+    "authenticated"
+   ],
+   "qual": "((coach_id = auth.uid()) OR (athlete_id = auth.uid()))",
+   "with_check": null
+  },
+  {
+   "tablename": "program_days",
+   "policyname": "program_days_owner_all",
+   "cmd": "ALL",
+   "roles": [
+    "authenticated"
+   ],
+   "qual": "is_program_owner(program_id)",
+   "with_check": "is_program_owner(program_id)"
+  },
+  {
+   "tablename": "program_days",
+   "policyname": "program_days_athlete_select",
+   "cmd": "SELECT",
+   "roles": [
+    "authenticated"
+   ],
+   "qual": "is_program_assigned_to_me(program_id)",
+   "with_check": null
+  },
+  {
+   "tablename": "program_exercises",
+   "policyname": "program_exercises_owner_all",
+   "cmd": "ALL",
+   "roles": [
+    "authenticated"
+   ],
+   "qual": "is_program_owner(program_of_day(day_id))",
+   "with_check": "is_program_owner(program_of_day(day_id))"
+  },
+  {
+   "tablename": "program_exercises",
+   "policyname": "program_exercises_athlete_select",
+   "cmd": "SELECT",
+   "roles": [
+    "authenticated"
+   ],
+   "qual": "is_program_assigned_to_me(program_of_day(day_id))",
+   "with_check": null
+  },
+  {
+   "tablename": "programs",
+   "policyname": "programs_owner_all",
+   "cmd": "ALL",
+   "roles": [
+    "authenticated"
+   ],
+   "qual": "(coach_id = auth.uid())",
+   "with_check": "((coach_id = auth.uid()) AND is_coach())"
+  },
+  {
+   "tablename": "programs",
+   "policyname": "programs_athlete_select",
+   "cmd": "SELECT",
+   "roles": [
+    "authenticated"
+   ],
+   "qual": "is_program_assigned_to_me(id)",
+   "with_check": null
+  }
+ ],
+ "functions": [
+  {
+   "proname": "accept_invite",
+   "args": "p_code text",
+   "definer": true,
+   "config": [
+    "search_path=\"\""
+   ],
+   "anon_exec": false,
+   "def": "CREATE OR REPLACE FUNCTION public.accept_invite(p_code text)\n RETURNS uuid\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\r\ndeclare v_inv public.invites;\r\nbegin\r\n  if (select role from public.profiles where id = auth.uid()) is distinct from 'athlete' then\r\n    raise exception 'only_athletes_can_join';\r\n  end if;\r\n  if exists (select 1 from public.coach_athletes where athlete_id = auth.uid()) then\r\n    raise exception 'already_has_coach';\r\n  end if;\r\n  select * into v_inv from public.invites where code = upper(trim(p_code)) for update;\r\n  if not found then raise exception 'invalid_code'; end if;\r\n  if v_inv.used_by is not null then raise exception 'code_already_used'; end if;\r\n  if v_inv.expires_at < now() then raise exception 'code_expired'; end if;\r\n  insert into public.coach_athletes (coach_id, athlete_id) values (v_inv.coach_id, auth.uid());\r\n  update public.invites set used_by = auth.uid(), used_at = now() where code = v_inv.code;\r\n  return v_inv.coach_id;\r\nend; $function$\n"
+  },
+  {
+   "proname": "assign_program",
+   "args": "p_program_id uuid, p_athlete_id uuid, p_start_date date",
+   "definer": true,
+   "config": [
+    "search_path=public"
+   ],
+   "anon_exec": true,
+   "def": "CREATE OR REPLACE FUNCTION public.assign_program(p_program_id uuid, p_athlete_id uuid, p_start_date date DEFAULT CURRENT_DATE)\n RETURNS uuid\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\ndeclare\r\n    v_me uuid := auth.uid();\r\n    v_id uuid;\r\nbegin\r\n    if v_me is null then\r\n        raise exception 'Not signed in' using errcode = '42501';\r\n    end if;\r\n    if not exists (select 1 from public.programs where id = p_program_id and coach_id = v_me) then\r\n        raise exception 'Not allowed: not your program' using errcode = '42501';\r\n    end if;\r\n    if exists (select 1 from public.programs where id = p_program_id and is_archived) then\r\n        raise exception 'Program is archived' using errcode = '22023';\r\n    end if;\r\n    if not exists (select 1 from public.coach_athletes where coach_id = v_me and athlete_id = p_athlete_id) then\r\n        raise exception 'Not allowed: athlete is not linked to you' using errcode = '42501';\r\n    end if;\r\n\r\n    update public.program_assignments\r\n       set status = 'ended'\r\n     where athlete_id = p_athlete_id and status = 'active';\r\n\r\n    insert into public.program_assignments (program_id, coach_id, athlete_id, start_date, status)\r\n    values (p_program_id, v_me, p_athlete_id, coalesce(p_start_date, current_date), 'active')\r\n    returning id into v_id;\r\n\r\n    return v_id;\r\nend\r\n$function$\n"
+  },
+  {
+   "proname": "coach_dashboard",
+   "args": "",
+   "definer": true,
+   "config": [
+    "search_path=\"\""
+   ],
+   "anon_exec": false,
+   "def": "CREATE OR REPLACE FUNCTION public.coach_dashboard()\n RETURNS TABLE(athlete_id uuid, full_name text, linked_at timestamp with time zone, profile_complete boolean, last_weigh_in date, latest_weight_kg numeric, weigh_ins_7d integer)\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\r\n  select\r\n    ca.athlete_id,\r\n    p.full_name,\r\n    ca.created_at,\r\n    exists (select 1 from public.athlete_profiles ap where ap.athlete_id = ca.athlete_id),\r\n    (select max(bm.recorded_on) from public.body_measurements bm where bm.athlete_id = ca.athlete_id),\r\n    (select bm.weight_kg from public.body_measurements bm\r\n       where bm.athlete_id = ca.athlete_id order by bm.recorded_on desc limit 1),\r\n    (select count(*)::int from public.body_measurements bm\r\n       where bm.athlete_id = ca.athlete_id and bm.recorded_on > current_date - 7)\r\n  from public.coach_athletes ca\r\n  join public.profiles p on p.id = ca.athlete_id\r\n  where ca.coach_id = auth.uid()\r\n  order by p.full_name;\r\n$function$\n"
+  },
+  {
+   "proname": "create_invite",
+   "args": "",
+   "definer": true,
+   "config": [
+    "search_path=\"\""
+   ],
+   "anon_exec": false,
+   "def": "CREATE OR REPLACE FUNCTION public.create_invite()\n RETURNS text\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\r\ndeclare v_code text;\r\nbegin\r\n  if (select role from public.profiles where id = auth.uid()) is distinct from 'coach' then\r\n    raise exception 'only_coaches_can_invite';\r\n  end if;\r\n  loop\r\n    v_code := upper(substr(md5(random()::text || clock_timestamp()::text), 1, 6));\r\n    exit when not exists (select 1 from public.invites where code = v_code);\r\n  end loop;\r\n  insert into public.invites (code, coach_id) values (v_code, auth.uid());\r\n  return v_code;\r\nend; $function$\n"
+  },
+  {
+   "proname": "end_assignment",
+   "args": "p_assignment_id uuid",
+   "definer": true,
+   "config": [
+    "search_path=public"
+   ],
+   "anon_exec": true,
+   "def": "CREATE OR REPLACE FUNCTION public.end_assignment(p_assignment_id uuid)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\nbegin\r\n    if auth.uid() is null then\r\n        raise exception 'Not signed in' using errcode = '42501';\r\n    end if;\r\n    update public.program_assignments\r\n       set status = 'ended'\r\n     where id = p_assignment_id and coach_id = auth.uid();\r\n    if not found then\r\n        raise exception 'Not allowed: not your assignment' using errcode = '42501';\r\n    end if;\r\nend\r\n$function$\n"
+  },
+  {
+   "proname": "handle_new_user",
+   "args": "",
+   "definer": true,
+   "config": [
+    "search_path=public"
+   ],
+   "anon_exec": true,
+   "def": "CREATE OR REPLACE FUNCTION public.handle_new_user()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\ndeclare\r\n  m jsonb := coalesce(new.raw_user_meta_data, '{}'::jsonb);\r\n  r public.profiles;\r\nbegin\r\n  r := jsonb_populate_record(\r\n         null::public.profiles,\r\n         jsonb_strip_nulls(jsonb_build_object(\r\n           'id',        new.id,\r\n           'full_name', coalesce(m->>'full_name', m->>'fullName', m->>'name'),\r\n           'role',      lower(coalesce(m->>'role', m->>'userRole')),\r\n           'gender',    lower(nullif(m->>'gender', ''))\r\n         ))\r\n       );\r\n  insert into public.profiles (id, full_name, role, gender)\r\n  values (r.id, r.full_name, r.role, r.gender);\r\n  return new;\r\nend $function$\n"
+  },
+  {
+   "proname": "is_coach",
+   "args": "",
+   "definer": true,
+   "config": [
+    "search_path=public"
+   ],
+   "anon_exec": true,
+   "def": "CREATE OR REPLACE FUNCTION public.is_coach()\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\n    select exists (select 1 from public.profiles where id = auth.uid() and role::text = 'coach');\r\n$function$\n"
+  },
+  {
+   "proname": "is_my_athlete",
+   "args": "p_athlete uuid",
+   "definer": true,
+   "config": [
+    "search_path=\"\""
+   ],
+   "anon_exec": false,
+   "def": "CREATE OR REPLACE FUNCTION public.is_my_athlete(p_athlete uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\r\n  select exists (select 1 from public.coach_athletes\r\n                 where coach_id = auth.uid() and athlete_id = p_athlete)\r\n$function$\n"
+  },
+  {
+   "proname": "is_program_assigned_to_me",
+   "args": "p_program_id uuid",
+   "definer": true,
+   "config": [
+    "search_path=public"
+   ],
+   "anon_exec": true,
+   "def": "CREATE OR REPLACE FUNCTION public.is_program_assigned_to_me(p_program_id uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\n    select exists (\r\n        select 1 from public.program_assignments\r\n         where program_id = p_program_id and athlete_id = auth.uid() and status = 'active'\r\n    );\r\n$function$\n"
+  },
+  {
+   "proname": "is_program_owner",
+   "args": "p_program_id uuid",
+   "definer": true,
+   "config": [
+    "search_path=public"
+   ],
+   "anon_exec": true,
+   "def": "CREATE OR REPLACE FUNCTION public.is_program_owner(p_program_id uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\n    select exists (select 1 from public.programs where id = p_program_id and coach_id = auth.uid());\r\n$function$\n"
+  },
+  {
+   "proname": "my_coach_id",
+   "args": "",
+   "definer": true,
+   "config": [
+    "search_path=\"\""
+   ],
+   "anon_exec": false,
+   "def": "CREATE OR REPLACE FUNCTION public.my_coach_id()\n RETURNS uuid\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\r\n  select coach_id from public.coach_athletes where athlete_id = auth.uid()\r\n$function$\n"
+  },
+  {
+   "proname": "my_role",
+   "args": "",
+   "definer": true,
+   "config": [
+    "search_path=\"\""
+   ],
+   "anon_exec": false,
+   "def": "CREATE OR REPLACE FUNCTION public.my_role()\n RETURNS user_role\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\r\n  select role from public.profiles where id = auth.uid()\r\n$function$\n"
+  },
+  {
+   "proname": "program_days_touch_program",
+   "args": "",
+   "definer": true,
+   "config": [
+    "search_path=public"
+   ],
+   "anon_exec": true,
+   "def": "CREATE OR REPLACE FUNCTION public.program_days_touch_program()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\nbegin\r\n    update public.programs set updated_at = now()\r\n     where id = coalesce(new.program_id, old.program_id);\r\n    return null;\r\nend\r\n$function$\n"
+  },
+  {
+   "proname": "program_exercises_touch_program",
+   "args": "",
+   "definer": true,
+   "config": [
+    "search_path=public"
+   ],
+   "anon_exec": true,
+   "def": "CREATE OR REPLACE FUNCTION public.program_exercises_touch_program()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\nbegin\r\n    update public.programs p set updated_at = now()\r\n      from public.program_days d\r\n     where d.id = coalesce(new.day_id, old.day_id)\r\n       and p.id = d.program_id;\r\n    return null;\r\nend\r\n$function$\n"
+  },
+  {
+   "proname": "program_of_day",
+   "args": "p_day_id uuid",
+   "definer": true,
+   "config": [
+    "search_path=public"
+   ],
+   "anon_exec": true,
+   "def": "CREATE OR REPLACE FUNCTION public.program_of_day(p_day_id uuid)\n RETURNS uuid\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\n    select program_id from public.program_days where id = p_day_id;\r\n$function$\n"
+  },
+  {
+   "proname": "programs_set_updated_at",
+   "args": "",
+   "definer": false,
+   "config": null,
+   "anon_exec": true,
+   "def": "CREATE OR REPLACE FUNCTION public.programs_set_updated_at()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\r\nbegin\r\n    new.updated_at := now();\r\n    return new;\r\nend\r\n$function$\n"
+  },
+  {
+   "proname": "remove_link",
+   "args": "p_other uuid",
+   "definer": true,
+   "config": [
+    "search_path=\"\""
+   ],
+   "anon_exec": false,
+   "def": "CREATE OR REPLACE FUNCTION public.remove_link(p_other uuid)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\r\nbegin\r\n  delete from public.coach_athletes\r\n  where (coach_id = auth.uid() and athlete_id = p_other)\r\n     or (athlete_id = auth.uid() and coach_id = p_other);\r\nend; $function$\n"
+  },
+  {
+   "proname": "set_my_gender",
+   "args": "p_gender text",
+   "definer": true,
+   "config": [
+    "search_path=public"
+   ],
+   "anon_exec": true,
+   "def": "CREATE OR REPLACE FUNCTION public.set_my_gender(p_gender text)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\nbegin\r\n  if p_gender not in ('male','female') then raise exception 'invalid gender'; end if;\r\n  update public.profiles set gender = p_gender\r\n  where id = auth.uid() and gender is null;\r\nend $function$\n"
+  }
+ ],
+ "triggers": [
+  {
+   "sch": "auth",
+   "tbl": "users",
+   "trigger_name": "on_auth_user_created",
+   "action_timing": "AFTER",
+   "event_manipulation": "INSERT",
+   "action_statement": "EXECUTE FUNCTION handle_new_user()"
+  },
+  {
+   "sch": "public",
+   "tbl": "program_days",
+   "trigger_name": "program_days_touch_program",
+   "action_timing": "AFTER",
+   "event_manipulation": "INSERT",
+   "action_statement": "EXECUTE FUNCTION program_days_touch_program()"
+  },
+  {
+   "sch": "public",
+   "tbl": "program_days",
+   "trigger_name": "program_days_touch_program",
+   "action_timing": "AFTER",
+   "event_manipulation": "DELETE",
+   "action_statement": "EXECUTE FUNCTION program_days_touch_program()"
+  },
+  {
+   "sch": "public",
+   "tbl": "program_days",
+   "trigger_name": "program_days_touch_program",
+   "action_timing": "AFTER",
+   "event_manipulation": "UPDATE",
+   "action_statement": "EXECUTE FUNCTION program_days_touch_program()"
+  },
+  {
+   "sch": "public",
+   "tbl": "program_exercises",
+   "trigger_name": "program_exercises_touch_program",
+   "action_timing": "AFTER",
+   "event_manipulation": "INSERT",
+   "action_statement": "EXECUTE FUNCTION program_exercises_touch_program()"
+  },
+  {
+   "sch": "public",
+   "tbl": "program_exercises",
+   "trigger_name": "program_exercises_touch_program",
+   "action_timing": "AFTER",
+   "event_manipulation": "DELETE",
+   "action_statement": "EXECUTE FUNCTION program_exercises_touch_program()"
+  },
+  {
+   "sch": "public",
+   "tbl": "program_exercises",
+   "trigger_name": "program_exercises_touch_program",
+   "action_timing": "AFTER",
+   "event_manipulation": "UPDATE",
+   "action_statement": "EXECUTE FUNCTION program_exercises_touch_program()"
+  },
+  {
+   "sch": "public",
+   "tbl": "programs",
+   "trigger_name": "programs_set_updated_at",
+   "action_timing": "BEFORE",
+   "event_manipulation": "UPDATE",
+   "action_statement": "EXECUTE FUNCTION programs_set_updated_at()"
+  }
+ ],
+ "grants": [
+  {
+   "table_name": "athlete_profiles",
+   "grantee": "anon",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "athlete_profiles",
+   "grantee": "authenticated",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "body_measurements",
+   "grantee": "anon",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "body_measurements",
+   "grantee": "authenticated",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "coach_athletes",
+   "grantee": "anon",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "coach_athletes",
+   "grantee": "authenticated",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "exercise_muscles",
+   "grantee": "anon",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "exercise_muscles",
+   "grantee": "authenticated",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "exercise_regions",
+   "grantee": "anon",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "exercise_regions",
+   "grantee": "authenticated",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "exercises",
+   "grantee": "anon",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "exercises",
+   "grantee": "authenticated",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "invites",
+   "grantee": "anon",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "invites",
+   "grantee": "authenticated",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "profiles",
+   "grantee": "anon",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "profiles",
+   "grantee": "authenticated",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "program_assignments",
+   "grantee": "anon",
+   "privs": "REFERENCES,SELECT,TRIGGER,TRUNCATE"
+  },
+  {
+   "table_name": "program_assignments",
+   "grantee": "authenticated",
+   "privs": "REFERENCES,SELECT,TRIGGER,TRUNCATE"
+  },
+  {
+   "table_name": "program_days",
+   "grantee": "anon",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "program_days",
+   "grantee": "authenticated",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "program_exercises",
+   "grantee": "anon",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "program_exercises",
+   "grantee": "authenticated",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "programs",
+   "grantee": "anon",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table_name": "programs",
+   "grantee": "authenticated",
+   "privs": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  }
+ ],
+ "indexes": [
+  {
+   "tablename": "athlete_profiles",
+   "indexname": "athlete_profiles_pkey",
+   "indexdef": "CREATE UNIQUE INDEX athlete_profiles_pkey ON public.athlete_profiles USING btree (athlete_id)"
+  },
+  {
+   "tablename": "body_measurements",
+   "indexname": "body_measurements_athlete_id_recorded_on_key",
+   "indexdef": "CREATE UNIQUE INDEX body_measurements_athlete_id_recorded_on_key ON public.body_measurements USING btree (athlete_id, recorded_on)"
+  },
+  {
+   "tablename": "body_measurements",
+   "indexname": "body_measurements_pkey",
+   "indexdef": "CREATE UNIQUE INDEX body_measurements_pkey ON public.body_measurements USING btree (id)"
+  },
+  {
+   "tablename": "coach_athletes",
+   "indexname": "coach_athletes_pkey",
+   "indexdef": "CREATE UNIQUE INDEX coach_athletes_pkey ON public.coach_athletes USING btree (coach_id, athlete_id)"
+  },
+  {
+   "tablename": "coach_athletes",
+   "indexname": "one_coach_per_athlete",
+   "indexdef": "CREATE UNIQUE INDEX one_coach_per_athlete ON public.coach_athletes USING btree (athlete_id)"
+  },
+  {
+   "tablename": "exercise_muscles",
+   "indexname": "exercise_muscles_pkey",
+   "indexdef": "CREATE UNIQUE INDEX exercise_muscles_pkey ON public.exercise_muscles USING btree (exercise_id, muscle)"
+  },
+  {
+   "tablename": "exercise_regions",
+   "indexname": "exercise_regions_pkey",
+   "indexdef": "CREATE UNIQUE INDEX exercise_regions_pkey ON public.exercise_regions USING btree (exercise_id, region)"
+  },
+  {
+   "tablename": "exercises",
+   "indexname": "exercises_pkey",
+   "indexdef": "CREATE UNIQUE INDEX exercises_pkey ON public.exercises USING btree (id)"
+  },
+  {
+   "tablename": "exercises",
+   "indexname": "exercises_slug_key",
+   "indexdef": "CREATE UNIQUE INDEX exercises_slug_key ON public.exercises USING btree (slug)"
+  },
+  {
+   "tablename": "invites",
+   "indexname": "invites_pkey",
+   "indexdef": "CREATE UNIQUE INDEX invites_pkey ON public.invites USING btree (code)"
+  },
+  {
+   "tablename": "profiles",
+   "indexname": "profiles_pkey",
+   "indexdef": "CREATE UNIQUE INDEX profiles_pkey ON public.profiles USING btree (id)"
+  },
+  {
+   "tablename": "program_assignments",
+   "indexname": "program_assignments_coach_idx",
+   "indexdef": "CREATE INDEX program_assignments_coach_idx ON public.program_assignments USING btree (coach_id)"
+  },
+  {
+   "tablename": "program_assignments",
+   "indexname": "program_assignments_one_active_per_athlete",
+   "indexdef": "CREATE UNIQUE INDEX program_assignments_one_active_per_athlete ON public.program_assignments USING btree (athlete_id) WHERE (status = 'active'::text)"
+  },
+  {
+   "tablename": "program_assignments",
+   "indexname": "program_assignments_pkey",
+   "indexdef": "CREATE UNIQUE INDEX program_assignments_pkey ON public.program_assignments USING btree (id)"
+  },
+  {
+   "tablename": "program_assignments",
+   "indexname": "program_assignments_program_idx",
+   "indexdef": "CREATE INDEX program_assignments_program_idx ON public.program_assignments USING btree (program_id)"
+  },
+  {
+   "tablename": "program_days",
+   "indexname": "program_days_pkey",
+   "indexdef": "CREATE UNIQUE INDEX program_days_pkey ON public.program_days USING btree (id)"
+  },
+  {
+   "tablename": "program_days",
+   "indexname": "program_days_program_id_day_index_key",
+   "indexdef": "CREATE UNIQUE INDEX program_days_program_id_day_index_key ON public.program_days USING btree (program_id, day_index)"
+  },
+  {
+   "tablename": "program_exercises",
+   "indexname": "program_exercises_day_idx",
+   "indexdef": "CREATE INDEX program_exercises_day_idx ON public.program_exercises USING btree (day_id)"
+  },
+  {
+   "tablename": "program_exercises",
+   "indexname": "program_exercises_day_position_key",
+   "indexdef": "CREATE UNIQUE INDEX program_exercises_day_position_key ON public.program_exercises USING btree (day_id, \"position\")"
+  },
+  {
+   "tablename": "program_exercises",
+   "indexname": "program_exercises_pkey",
+   "indexdef": "CREATE UNIQUE INDEX program_exercises_pkey ON public.program_exercises USING btree (id)"
+  },
+  {
+   "tablename": "programs",
+   "indexname": "programs_coach_idx",
+   "indexdef": "CREATE INDEX programs_coach_idx ON public.programs USING btree (coach_id)"
+  },
+  {
+   "tablename": "programs",
+   "indexname": "programs_pkey",
+   "indexdef": "CREATE UNIQUE INDEX programs_pkey ON public.programs USING btree (id)"
+  }
+ ],
+ "views": null,
+ "roles": [
+  {
+   "role": "athlete",
+   "gender": "female",
+   "count": 2
+  },
+  {
+   "role": "coach",
+   "gender": "female",
+   "count": 1
+  },
+  {
+   "role": "athlete",
+   "gender": "male",
+   "count": 1
+  },
+  {
+   "role": "coach",
+   "gender": "male",
+   "count": 1
+  }
+ ],
+ "multi_coach": null
+}
