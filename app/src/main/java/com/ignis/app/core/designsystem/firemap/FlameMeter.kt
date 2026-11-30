@@ -34,63 +34,65 @@ internal const val FLAME_PATH =
     "M12,2 C12,2 5,9 5,14.5 C5,18.6 8.1,22 12,22 C15.9,22 19,18.6 19,14.5 C19,12.3 18,10.4 16.6,8.9 " +
         "C16.5,10.7 15.5,12 14,12.4 C14.6,9.2 13.6,5 12,2 Z"
 
-/** Four flames; the first [level] are lit (red with a glow), the rest are dark grey. */
+/**
+ * [total] flames; the first [level] are lit (accent with a glow), the rest dark grey.
+ * The whole meter is ONE cached bitmap per (level, total, size, colours): a list row makes one draw call, and nothing
+ * is re-rasterised or re-blurred while the list scrolls.
+ */
 @Composable
 fun FlameMeter(level: Int, modifier: Modifier = Modifier, size: Dp = 24.dp, total: Int = 4) {
     val lit = level.coerceIn(0, total)
-    val path = remember { PathParser().parsePathString(FLAME_PATH).toPath() }
-    Row(
-        modifier = modifier.semantics(mergeDescendants = true) { contentDescription = "$lit of $total flames" },
-    ) {
-        repeat(total) { index ->
-            Flame(path, on = index < lit, modifier = Modifier.padding(end = 4.dp).size(size))
-        }
-    }
-}
-
-@Composable
-private fun Flame(path: Path, on: Boolean, modifier: Modifier) {
     val palette = LocalIgnisPalette.current
-    Canvas(modifier.clearAndSetSemantics { }) {
-        if (on) {
-            // The glow is a blur: drawing it live costs a GPU blur per flame per frame while a list scrolls.
-            // It is rendered once per size and colour into a shared bitmap; rows just draw the bitmap.
-            val sizePx = size.width.toInt().coerceAtLeast(1)
-            val bitmap = LitFlameCache.get(sizePx, palette.fire.glow.copy(alpha = 0.8f), palette.accent)
-            val pad = (bitmap.width - sizePx) / 2
-            drawImage(bitmap, topLeft = Offset(-pad.toFloat(), -pad.toFloat()))
-        } else {
-            val s = size.width / 24f
-            scale(s, s, pivot = Offset.Zero) { drawPath(path, FlameOff) }
-        }
+    val gap = 4.dp
+    Canvas(
+        modifier
+            .size(width = (size + gap) * total, height = size)
+            .semantics { contentDescription = "$lit of $total flames" },
+    ) {
+        val sizePx = size.toPx().toInt().coerceAtLeast(1)
+        val gapPx = gap.toPx().toInt()
+        val meter = MeterCache.get(lit, total, sizePx, gapPx, palette.fire.glow.copy(alpha = 0.8f), palette.accent)
+        drawImage(meter.bitmap, topLeft = Offset(-meter.pad.toFloat(), -meter.pad.toFloat()))
     }
 }
 
-/** Pre-rendered lit flames (flame + blurred glow), shared by every FlameMeter. Key: size in px and the two colours. */
-internal object LitFlameCache {
-    private val cache = object : android.util.LruCache<Triple<Int, Int, Int>, ImageBitmap>(24) {}
-    private val flame by lazy { PathParser().parsePathString(FLAME_PATH).toPath() }
+internal object MeterCache {
+    class Meter(val bitmap: ImageBitmap, val pad: Int)
 
-    fun get(sizePx: Int, glow: Color, fill: Color): ImageBitmap {
-        val key = Triple(sizePx, glow.toArgb(), fill.toArgb())
+    private data class Key(val lit: Int, val total: Int, val size: Int, val gap: Int, val glow: Int, val fill: Int)
+
+    private val cache = object : android.util.LruCache<Key, Meter>(32) {}
+    private val flame by lazy { PathParser().parsePathString(FLAME_PATH).toPath().asAndroidPath() }
+
+    fun get(lit: Int, total: Int, sizePx: Int, gapPx: Int, glow: Color, fill: Color): Meter {
+        val key = Key(lit, total, sizePx, gapPx, glow.toArgb(), fill.toArgb())
         cache.get(key)?.let { return it }
-        // Room around the flame for the glow to spread.
-        val pad = (sizePx / 6).coerceAtLeast(2)
-        val full = sizePx + 2 * pad
-        val bitmap = android.graphics.Bitmap.createBitmap(full, full, android.graphics.Bitmap.Config.ARGB_8888)
+        val pad = (sizePx / 6).coerceAtLeast(2) // room for the glow
+        val width = total * (sizePx + gapPx) + 2 * pad
+        val bitmap = android.graphics.Bitmap.createBitmap(width, sizePx + 2 * pad, android.graphics.Bitmap.Config.ARGB_8888)
         val canvas = android.graphics.Canvas(bitmap)
-        val s = sizePx / 24f
-        canvas.translate(pad.toFloat(), pad.toFloat())
-        canvas.scale(s, s)
-        val androidPath = flame.asAndroidPath()
-        canvas.drawPath(androidPath, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        val glowPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
             color = glow.toArgb()
             maskFilter = BlurMaskFilter(1.6f, BlurMaskFilter.Blur.NORMAL)
-        })
-        canvas.drawPath(androidPath, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = fill.toArgb() })
-        val image = bitmap.asImageBitmap().also { it.prepareToDraw() }
-        cache.put(key, image)
-        return image
+        }
+        val onPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = fill.toArgb() }
+        val offPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = FlameOff.toArgb() }
+        val s = sizePx / 24f
+        repeat(total) { i ->
+            canvas.save()
+            canvas.translate((pad + i * (sizePx + gapPx)).toFloat(), pad.toFloat())
+            canvas.scale(s, s)
+            if (i < lit) {
+                canvas.drawPath(flame, glowPaint)
+                canvas.drawPath(flame, onPaint)
+            } else {
+                canvas.drawPath(flame, offPaint)
+            }
+            canvas.restore()
+        }
+        val meter = Meter(bitmap.asImageBitmap().also { it.prepareToDraw() }, pad)
+        cache.put(key, meter)
+        return meter
     }
 }
 @Preview(showBackground = true, backgroundColor = 0xFF050505)

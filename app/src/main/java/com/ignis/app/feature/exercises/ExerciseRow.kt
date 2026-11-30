@@ -40,7 +40,7 @@ fun ExerciseRow(exercise: Exercise, gender: Gender?, thumbnail: String?, onClick
         Row(modifier.fillMaxWidth().padding(16.dp)) { Text(exercise.name, color = MaterialTheme.colorScheme.onSurface) }
         return
     }
-    GlassCard(
+    com.ignis.app.core.designsystem.components.ListCard(
         modifier = modifier
             .fillMaxWidth()
             .then(if (top && !com.ignis.app.core.common.PerfSwitches.off("noglow")) Modifier.outerGlow(EmberGlow.copy(alpha = 0.45f), 14.dp, 20.dp) else Modifier)
@@ -54,11 +54,13 @@ fun ExerciseRow(exercise: Exercise, gender: Gender?, thumbnail: String?, onClick
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             val thumbShape = Modifier.size(80.dp, 66.dp).clip(RoundedCornerShape(12.dp))
+            // Pictures get their corners rounded inside the decoded bitmap (no clip layer per row).
+            val pictureSize = Modifier.size(80.dp, 66.dp)
             if (com.ignis.app.core.common.PerfSwitches.off("nothumb")) {
                 androidx.compose.foundation.layout.Spacer(thumbShape)
             } else if (thumbnail != null) {
                 // The END picture (or the single one) of the athlete's own body; no picture -> the body drawing.
-                ExercisePicture(thumbnail, contentDescription = null, modifier = thumbShape, listSize = androidx.compose.ui.unit.DpSize(80.dp, 66.dp))
+                ExercisePicture(thumbnail, contentDescription = null, modifier = pictureSize, listSize = androidx.compose.ui.unit.DpSize(80.dp, 66.dp), cornerRadius = 12.dp)
             } else {
                 if (gender == Gender.FEMALE) {
                     com.ignis.app.ui.body.SleekFemaleBody(exercise, thumbShape, Crop.TARGETS)

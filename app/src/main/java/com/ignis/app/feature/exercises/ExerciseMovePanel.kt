@@ -61,13 +61,18 @@ fun ExercisePicture(
     scale: ContentScale = ContentScale.Crop,
     /** Lists pass the row's size: Coil decodes at that size (inexact) and never crossfades. */
     listSize: androidx.compose.ui.unit.DpSize? = null,
+    /** Rounded inside the bitmap (Coil transformation) instead of a clip layer. Lists only. */
+    cornerRadius: androidx.compose.ui.unit.Dp? = null,
 ) {
     val context = LocalContext.current
     val px = listSize?.let { with(androidx.compose.ui.platform.LocalDensity.current) { it.width.roundToPx() to it.height.roundToPx() } }
-    val request = androidx.compose.runtime.remember(path, px) {
+    val cornerPx = cornerRadius?.let { with(androidx.compose.ui.platform.LocalDensity.current) { it.toPx() } }
+    val request = androidx.compose.runtime.remember(path, px, cornerPx) {
         coil.request.ImageRequest.Builder(context)
             .data("file:///android_asset/$path")
             .apply { if (px != null) size(px.first, px.second).precision(coil.size.Precision.INEXACT).crossfade(false) }
+            // Rounded corners need the exact row size (centre-cropped first), otherwise the crop would cut the corners off.
+            .apply { if (cornerPx != null) precision(coil.size.Precision.EXACT).transformations(coil.transform.RoundedCornersTransformation(cornerPx)) }
             .build()
     }
     AsyncImage(
