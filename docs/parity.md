@@ -66,3 +66,19 @@ coach's own body in the volume preview differ. Screenshots in `docs/screens/9h/`
 | No coach: no card, no error | ✅ ember1 | ✅ violet1 (before linking) |
 | Coach, no program: "Your coach hasn't assigned a program yet." | (same code) | ✅ violet1 |
 | Coach + program: name, coach, week X of Y, today's exercises | (same code) | ✅ athlete1, violet1 |
+
+## Workouts (Mission 11)
+
+Same screens for every athlete and coach; only the palette, the thumbnails (gender-correct media / body) and the
+body on Celebrate and the Fire Map change.
+
+| Screen / feature | Male athlete (ember1) | Female athlete (violet1) | Male coach | Female coach |
+|---|---|---|---|---|
+| Today: Start workout / Rest day + Train anyway | ⏳ | ⏳ | – | – |
+| Workout screen (timer, steppers, RPE, failed, ✓, rest bar) | ⏳ | ⏳ | – | – |
+| Resume / Discard after closing the app | ⏳ | ⏳ | – | – |
+| Finish sheet → Celebrate (real muscles) | ⏳ | ⏳ | – | – |
+| Offline finish → "Saved on phone · will upload" | ⏳ | ⏳ | – | – |
+| Workouts history + detail (delete within 24 h) | ⏳ | ⏳ | – | – |
+| Fire Map from this week's real sets | ⏳ | ⏳ | – | – |
+| Athlete detail: Recent workouts + read-only detail | – | – | ⏳ | ⏳ |
