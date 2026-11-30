@@ -72,11 +72,3 @@ class SampleTrainingDataSource @Inject constructor() : TrainingDataSource {
     }
 }
 
-/** Used when the sample flag is off and real data does not exist yet: everything is ash. */
-@Singleton
-class EmptyTrainingDataSource @Inject constructor() : TrainingDataSource {
-    override suspend fun week(athleteId: String, weekStart: LocalDate): Result<TrainingWeek> =
-        Result.success(TrainingWeek(weekStart, emptyMap(), Muscle.entries.associateWith { MuscleWeek(0.0, 0.0, 0.0) }))
-
-    override suspend fun lastWorkout(athleteId: String): Result<WorkoutSummary?> = Result.success(null)
-}

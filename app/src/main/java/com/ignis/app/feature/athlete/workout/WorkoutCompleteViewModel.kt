@@ -22,6 +22,8 @@ data class WorkoutCompleteUiState(
     /** Changes on every replay; the screen restarts all animations when it changes. */
     val replayKey: Int = 0,
     val gender: Gender? = null,
+    /** The workout was saved on the phone only (offline); it uploads later. */
+    val pendingUpload: Boolean = false,
 )
 
 @HiltViewModel
@@ -37,7 +39,7 @@ class WorkoutCompleteViewModel @Inject constructor(
         viewModelScope.launch {
             val profile = (observeAuthState().first() as? AuthState.SignedIn)?.profile ?: return@launch
             val id = profile.id
-            _uiState.update { it.copy(gender = profile.gender) }
+            _uiState.update { it.copy(gender = profile.gender, pendingUpload = com.ignis.app.domain.training.JustFinishedWorkout.take(id)?.second == true) }
             trainingData.lastWorkout(id)
                 .onSuccess { summary -> _uiState.update { it.copy(isLoading = false, summary = summary) } }
                 .onFailure { _uiState.update { it.copy(isLoading = false) } }

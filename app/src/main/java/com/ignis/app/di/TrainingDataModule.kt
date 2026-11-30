@@ -1,22 +1,18 @@
 package com.ignis.app.di
 
-import com.ignis.app.BuildConfig
-import com.ignis.app.data.sample.EmptyTrainingDataSource
-import com.ignis.app.data.sample.SampleTrainingDataSource
+import com.ignis.app.data.remote.SupabaseTrainingDataSource
 import com.ignis.app.domain.training.TrainingDataSource
+import dagger.Binds
 import dagger.Module
-import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
+/** Real training numbers from logged workouts; the per-build fallback (sample / empty) is in src/debug and src/release. */
 @Module
 @InstallIn(SingletonComponent::class)
-object TrainingDataModule {
-    @Provides
+abstract class TrainingDataModule {
+    @Binds
     @Singleton
-    fun provideTrainingDataSource(
-        sample: SampleTrainingDataSource,
-        empty: EmptyTrainingDataSource,
-    ): TrainingDataSource = if (BuildConfig.USE_SAMPLE_TRAINING_DATA) sample else empty
+    abstract fun bindTrainingDataSource(impl: SupabaseTrainingDataSource): TrainingDataSource
 }

@@ -63,7 +63,7 @@ fun CoachShellScreen() {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
     // The athlete detail screen belongs to the Athletes tab.
-    val selectedIndex = if (destination?.hasRoute<CoachAthleteDetail>() == true) {
+    val selectedIndex = if (destination?.hasRoute<CoachAthleteDetail>() == true || destination?.hasRoute<com.ignis.app.navigation.CoachWorkoutDetail>() == true) {
         coachTabs.indexOfFirst { it.route == CoachAthletes }
     } else if (destination?.hasRoute<ExerciseCard>() == true || destination?.hasRoute<BestFor>() == true ||
         destination?.hasRoute<com.ignis.app.navigation.ProgramEditor>() == true || destination?.hasRoute<com.ignis.app.navigation.ProgramExercisePicker>() == true
@@ -101,7 +101,10 @@ fun CoachShellScreen() {
                     onInviteHandled = { pendingInvite = false },
                 )
             }
-            composable<CoachAthleteDetail> { CoachAthleteDetailRoute() }
+            composable<CoachAthleteDetail> { CoachAthleteDetailRoute(onOpenWorkout = { navController.navigate(com.ignis.app.navigation.CoachWorkoutDetail(it)) }) }
+            composable<com.ignis.app.navigation.CoachWorkoutDetail> {
+                com.ignis.app.feature.athlete.workout.WorkoutDetailRoute(onBack = { navController.popBackStack() })
+            }
             composable<CoachTraining> {
                 com.ignis.app.feature.coach.training.ProgramsListRoute(
                     onNewProgram = { navController.navigate(com.ignis.app.navigation.ProgramEditor()) },

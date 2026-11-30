@@ -91,7 +91,17 @@ fun WorkoutCompleteRoute(
             else Text("No workout to show yet.", style = MaterialTheme.typography.bodyLarge, color = TextSecondary)
         }
     } else {
-        WorkoutCompleteScreen(summary, uiState.replayKey, viewModel::onReplay, onSeeFireMap, uiState.gender)
+        androidx.compose.foundation.layout.Box {
+            WorkoutCompleteScreen(summary, uiState.replayKey, viewModel::onReplay, onSeeFireMap, uiState.gender)
+            if (uiState.pendingUpload) {
+                Text(
+                    WorkoutViewModel.PENDING_MESSAGE,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = com.ignis.app.ui.theme.EmberRedText,
+                    modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter).padding(bottom = 12.dp),
+                )
+            }
+        }
     }
 }
 

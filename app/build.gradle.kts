@@ -40,13 +40,8 @@ android {
     }
 
     buildTypes {
-        debug {
-            // Mission 11 replaces the sample data with real workout logs.
-            buildConfigField("boolean", "USE_SAMPLE_TRAINING_DATA", "true")
-        }
         release {
             isMinifyEnabled = false
-            buildConfigField("boolean", "USE_SAMPLE_TRAINING_DATA", "false")
         }
         // Performance measurement only: release code, not debuggable, signed with the debug key so it installs.
         create("benchmark") {
@@ -57,6 +52,8 @@ android {
             isProfileable = true
         }
     }
+    // The benchmark build is release code, so it uses the release-only sources (no sample data).
+    sourceSets.getByName("benchmark").java.srcDir("src/release/java")
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
