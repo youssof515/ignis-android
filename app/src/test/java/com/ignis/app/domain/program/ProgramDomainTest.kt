@@ -12,7 +12,12 @@ import com.ignis.app.domain.usecase.ProgramToday
 import com.ignis.app.domain.usecase.ProgramVolumePreviewUseCase
 import com.ignis.app.domain.usecase.ValidateProgramUseCase
 import com.ignis.app.domain.volume.FireLevel
+import com.ignis.app.domain.model.ProgramGoal
 import com.ignis.app.domain.volume.MuscleRegion
+import com.ignis.app.domain.volume.PerformedSet
+import com.ignis.app.domain.volume.SetType
+import com.ignis.app.domain.volume.WeeklyFireLevels
+import com.ignis.app.domain.volume.WeeklyTargets
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -100,8 +105,9 @@ class ProgramDomainTest {
     // ------------------------------------------------ volume preview
 
     @Test
-    fun volumePreview_knownProgram() {
-        // bench: 4 sets on day 1 + 2 sets on day 2; curl: 3 sets. Target 10 sets per muscle per week.
+    fun volumePreview_knownProgram_usesVolumeEngine() {
+        // bench: 4 sets on day 1 + 2 sets on day 2; curl: 3 sets. Hypertrophy targets (chest 12, front delts 6,
+        // triceps 10, biceps 10 sets/week), split over each muscle's regions.
         val program = Program(
             name = "Test",
             days = listOf(
@@ -110,18 +116,45 @@ class ProgramDomainTest {
             ),
         )
         val preview = ProgramVolumePreviewUseCase()(program)
-        // chest_mid: 6 x 1.0 = 6 vs share 10/3 -> on fire
-        assertEquals(6.0, preview.regionVolume.getValue(MuscleRegion.CHEST_MID), 1e-9)
-        assertEquals(FireLevel.ON_FIRE, preview.regionLevels.getValue(MuscleRegion.CHEST_MID))
-        // front_delts: 6 x 0.75 = 4.5 vs share 10/1 -> 45% -> warming
-        assertEquals(FireLevel.WARMING, preview.regionLevels.getValue(MuscleRegion.FRONT_DELTS))
-        // triceps_long: 6 x 0.5 = 3 vs share 10/3 -> 90% -> burning
+        // chest 6 sets x 1.0, chest_mid emphasis 1.0 / (1.0 + 0.75 + 0.75) = 0.4 -> 2.4 vs 12/3 = 4 -> 60% -> warming
+        assertEquals(2.4, preview.regionVolume.getValue(MuscleRegion.CHEST_MID), 1e-9)
+        assertEquals(FireLevel.WARMING, preview.regionLevels.getValue(MuscleRegion.CHEST_MID))
+        // front delts: 6 x 0.75 = 4.5 vs 6 -> 75% -> burning
+        assertEquals(FireLevel.BURNING, preview.regionLevels.getValue(MuscleRegion.FRONT_DELTS))
+        // triceps 6 x 0.5 = 3, all on the long head (only emphasis row) vs 10/3 -> 90% -> burning
         assertEquals(FireLevel.BURNING, preview.regionLevels.getValue(MuscleRegion.TRICEPS_LONG))
-        // biceps_short: 3 x 0.75 = 2.25 vs 10/3 -> 67.5% -> warming
-        assertEquals(FireLevel.WARMING, preview.regionLevels.getValue(MuscleRegion.BICEPS_SHORT))
-        // nothing trains the lats
+        // biceps 3 x 0.75 = 2.25, short head 0.75 / 2.0 -> 0.84 vs 10/3 -> 25% -> embers
+        assertEquals(FireLevel.EMBERS, preview.regionLevels.getValue(MuscleRegion.BICEPS_SHORT))
         assertEquals(FireLevel.ASH, preview.regionLevels.getValue(MuscleRegion.LATS))
         assertTrue(MuscleRegion.LATS !in preview.bodyLevels)
+    }
+
+    @Test
+    fun sameSets_giveSameLevels_inPreviewAndFireMap() {
+        val program = Program(
+            name = "PPL",
+            goal = ProgramGoal.STRENGTH,
+            days = listOf(
+                ProgramDay(dayIndex = 1, exercises = listOf(ProgramExercise(exercise = bench, sets = 5), ProgramExercise(exercise = curl, sets = 3))),
+                ProgramDay(dayIndex = 2, exercises = listOf(ProgramExercise(exercise = bench, sets = 3))),
+            ),
+        )
+        // The athlete does exactly the planned sets this week, on two different days, with real loads and reps.
+        val monday = LocalDate.of(2026, 11, 30)
+        val done = program.days.flatMapIndexed { i, day ->
+            day.exercises.flatMap { pe ->
+                List(pe.sets) { PerformedSet(pe.exercise.id, monday.plusDays(i * 2L), SetType.WORKING, reps = 8, loadKg = 60.0, rir = 2) }
+            }
+        }
+        val exercises = listOf(bench, curl).map { it.toExerciseMuscles() }
+
+        val fireMap = WeeklyFireLevels()(done, exercises, monday, WeeklyTargets.forGoal(program.goal))
+        val preview = ProgramVolumePreviewUseCase()(program)
+
+        assertEquals(fireMap.regionLevels, preview.regionLevels)
+        MuscleRegion.entries.forEach { r ->
+            assertEquals("$r", fireMap.regionVolume.getValue(r), preview.regionVolume.getValue(r), 1e-9)
+        }
     }
 
     // ------------------------------------------------ today mapping
