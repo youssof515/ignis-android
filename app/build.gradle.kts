@@ -48,6 +48,14 @@ android {
             isMinifyEnabled = false
             buildConfigField("boolean", "USE_SAMPLE_TRAINING_DATA", "false")
         }
+        // Performance measurement only: release code, not debuggable, signed with the debug key so it installs.
+        create("benchmark") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+            isDebuggable = false
+            isProfileable = true
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

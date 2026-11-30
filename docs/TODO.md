@@ -25,3 +25,13 @@
 - **Enable R8 for release.** `isMinifyEnabled = true` and `isShrinkResources = true` in the release build type, with
   keep rules for kotlinx.serialization, Hilt and supabase-kt. Today release is not minified, so the text of debug-only
   log lines (`route target`, `profile loaded`, `MEDIA_MISSING`) is still inside the APK even though it never prints.
+
+## Performance
+
+- **Baseline Profile (release mission).** Add `androidx.baselineprofile` + a generator module that opens Today and
+  scrolls Best For, so Compose code is AOT-compiled at install. Not done now: generating a profile needs Android 13+
+  (API 33) or a rooted device, and the test phone (Samsung A12, Android 12) is neither. Generate it on an API 33+
+  emulator or phone.
+- **Best For scroll is still ~17–25% janky on the benchmark build** (Today is ~2.5%). The remaining cost is on the
+  main thread when new rows are composed ("Slow UI thread" ~50 per 10 s scroll). Next steps: precompute row UI
+  models in the ViewModel, lighter thumbnail composition (no AsyncImage per row), and measure with a Perfetto trace.

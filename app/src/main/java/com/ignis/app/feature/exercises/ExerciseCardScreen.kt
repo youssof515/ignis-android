@@ -178,7 +178,7 @@ private fun CardContent(
                 } else if (exercise.motion != Motion.NONE) {
                     ExerciseMotion(exercise, uiState.gender, Modifier.fillMaxSize())
                 } else {
-                    BodyThumbnail(exercise, Modifier.fillMaxSize(), Crop.FULL, uiState.gender)
+                    BodyThumbnail(exercise, Modifier.fillMaxSize(), Crop.FULL, uiState.gender, glow = true)
                 }
             }
         }

@@ -53,14 +53,11 @@ fun IgnisTheme(variant: IgnisVariant = IgnisVariant.EMBER, content: @Composable 
             ),
             typography = IgnisTypography,
         ) {
-            Box(Modifier.fillMaxSize().background(EmberBlack)) {
+            // No black fill here: the window background is already black and the smoke image is opaque and covers
+            // the whole screen, so another full-screen fill would only cost GPU time on every frame.
+            Box(Modifier.fillMaxSize()) {
                 Crossfade(targetState = target.bgRes, animationSpec = tween(FADE_MS), label = "background") { res ->
-                    Image(
-                        painter = painterResource(res),
-                        contentDescription = null,
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop,
-                    )
+                    if (!com.ignis.app.core.common.PerfSwitches.off("nobg")) ScreenBackground(res)
                 }
                 content()
             }

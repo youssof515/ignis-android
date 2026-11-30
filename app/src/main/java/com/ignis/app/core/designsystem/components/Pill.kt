@@ -8,7 +8,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.ignis.app.ui.theme.EmberRedText
@@ -23,9 +22,9 @@ fun Pill(text: String, modifier: Modifier = Modifier) {
         text = text.uppercase(),
         style = MaterialTheme.typography.labelSmall,
         color = EmberRedText,
+        // Drawn, not clipped: no layer per pill in scrolling lists.
         modifier = modifier
-            .clip(shape)
-            .background(GlassSurface)
+            .background(GlassSurface, shape)
             .border(1.dp, GlassBorder, shape)
             .padding(horizontal = 12.dp, vertical = 6.dp),
     )

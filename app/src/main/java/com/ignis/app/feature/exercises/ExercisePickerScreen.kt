@@ -85,7 +85,7 @@ fun ExercisePickerScreen(
                 Text("No exercises match your search.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
             }
             else -> LazyColumn(Modifier.weight(1f), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(uiState.visible, key = { it.id }) { exercise ->
+                items(uiState.visible, key = { it.id }, contentType = { "exercise-row" }) { exercise ->
                     ExerciseRow(exercise, uiState.gender, uiState.thumbnails[exercise.slug], onClick = { onPick(exercise) })
                 }
                 item { Spacer(Modifier.height(8.dp)) }
