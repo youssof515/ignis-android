@@ -68,6 +68,38 @@ class RlsProbeActivity : ComponentActivity() {
         }
         out("me = ${me.take(8)}…")
 
+        // F1: role must not be writable. Writes the CURRENT value, so nothing changes even if it were allowed.
+        val myRole = runCatching {
+            client.from("profiles").select(Columns.list("id", "role")) { filter { eq("id", me) } }.decodeList<JsonObject>()
+                .firstOrNull()?.get("role")?.toString()?.trim('"')
+        }.getOrNull()
+        if (myRole != null) {
+            val patchRole = runCatching {
+                client.from("profiles").update(buildJsonObject { put("role", myRole) }) {
+                    filter { eq("id", me) }
+                    select(Columns.list("id"))
+                }.decodeList<JsonObject>()
+            }
+            out("PATCH profiles.role (same value '$myRole'): " + patchRole.fold({ if (it.isEmpty()) "REFUSED (0 rows)" else "ALLOWED (bad)" }, { "REFUSED (${shortError(it)})" }))
+        } else {
+            out("PATCH profiles.role: SKIPPED (could not read my role)")
+        }
+
+        // F3: anon (no session, anon key only) must not read any table.
+        val anon = io.github.jan.supabase.createSupabaseClient(
+            supabaseUrl = com.ignis.app.BuildConfig.SUPABASE_URL,
+            supabaseKey = com.ignis.app.BuildConfig.SUPABASE_ANON_KEY,
+        ) { install(io.github.jan.supabase.postgrest.Postgrest) }
+        val tables = listOf(
+            "profiles", "athlete_profiles", "body_measurements", "coach_athletes", "invites", "exercises",
+            "exercise_regions", "programs", "program_days", "program_exercises", "program_assignments",
+        )
+        tables.forEach { table ->
+            val read = runCatching { anon.from(table).select { limit(1) }.decodeList<JsonObject>() }
+            out("ANON SELECT $table: " + read.fold({ if (it.isEmpty()) "REFUSED (0 rows)" else "ALLOWED (bad, ${it.size} row)" }, { "REFUSED (${shortError(it)})" }))
+        }
+        runCatching { anon.close() }
+
         val programs = runCatching {
             client.from("programs").select(Columns.list("id", "coach_id", "name")).decodeList<ProbeProgram>()
         }

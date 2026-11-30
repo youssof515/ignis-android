@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./build/**)",
+      "Read(./app/build/**)",
+      "Read(./.gradle/**)",
+      "Read(./.kotlin/**)",
+      "Read(./*.log)",
+      "Read(./docs/screens/**)",
+      "Read(./app/src/main/assets/exercise_media/**/*.webp)",
+      "Read(./local.properties)"
+    ]
+  }
+}
