@@ -43,8 +43,10 @@ fun BodyThumbnail(
     modifier: Modifier = Modifier,
     cropTo: Crop = Crop.TARGETS,
     gender: Gender? = null,
+    /** The blurred glow costs a blur per region per frame; list thumbnails turn it off. */
+    glow: Boolean = false,
 ) {
-    BodyRegionsView(exercise.view, exercise.regions, modifier, cropTo, gender)
+    BodyRegionsView(exercise.view, exercise.regions, modifier, cropTo, gender, glow)
 }
 
 /** [levels] maps a region name to its level 1..4. */
@@ -55,6 +57,7 @@ fun BodyRegionsView(
     modifier: Modifier = Modifier,
     crop: Crop = Crop.TARGETS,
     gender: Gender? = null,
+    glow: Boolean = true,
 ) {
     val context = LocalContext.current
     val fire = LocalIgnisPalette.current.fire
@@ -83,7 +86,7 @@ fun BodyRegionsView(
             shapes.regions.forEach { drawRegion(it, AshColor) }
             shapes.regions.forEach { shape ->
                 val level = byRegion[shape.region] ?: 0
-                if (level > 0) drawFire(shape, level, 1f, s, fire, glowFactor = 0.35f)
+                if (level > 0) drawFire(shape, level, 1f, s, fire, glowFactor = if (glow) 0.35f else 0f)
             }
         }
     }

@@ -54,9 +54,24 @@ fun preloadExercisePicture(context: android.content.Context, path: String) {
 
 /** A picture from the assets folder (for example `exercise_media/male/dumbbell_curl_end.webp`). Never recoloured or edited. */
 @Composable
-fun ExercisePicture(path: String, contentDescription: String?, modifier: Modifier = Modifier, scale: ContentScale = ContentScale.Crop) {
+fun ExercisePicture(
+    path: String,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    scale: ContentScale = ContentScale.Crop,
+    /** Lists pass the row's size: Coil decodes at that size (inexact) and never crossfades. */
+    listSize: androidx.compose.ui.unit.DpSize? = null,
+) {
+    val context = LocalContext.current
+    val px = listSize?.let { with(androidx.compose.ui.platform.LocalDensity.current) { it.width.roundToPx() to it.height.roundToPx() } }
+    val request = androidx.compose.runtime.remember(path, px) {
+        coil.request.ImageRequest.Builder(context)
+            .data("file:///android_asset/$path")
+            .apply { if (px != null) size(px.first, px.second).precision(coil.size.Precision.INEXACT).crossfade(false) }
+            .build()
+    }
     AsyncImage(
-        model = "file:///android_asset/$path",
+        model = request,
         contentDescription = contentDescription,
         contentScale = scale,
         modifier = modifier,

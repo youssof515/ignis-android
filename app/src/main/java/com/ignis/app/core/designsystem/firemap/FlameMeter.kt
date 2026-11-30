@@ -10,7 +10,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.vector.PathParser
@@ -48,22 +52,47 @@ fun FlameMeter(level: Int, modifier: Modifier = Modifier, size: Dp = 24.dp, tota
 private fun Flame(path: Path, on: Boolean, modifier: Modifier) {
     val palette = LocalIgnisPalette.current
     Canvas(modifier.clearAndSetSemantics { }) {
-        val s = size.width / 24f
-        scale(s, s, pivot = Offset.Zero) {
-            if (on) {
-                drawIntoCanvas { canvas ->
-                    val paint = Paint().apply {
-                        color = palette.fire.glow.copy(alpha = 0.8f)
-                        asFrameworkPaint().maskFilter = BlurMaskFilter(1.6f, BlurMaskFilter.Blur.NORMAL)
-                    }
-                    canvas.drawPath(path, paint)
-                }
-            }
-            drawPath(path, if (on) palette.accent else FlameOff)
+        if (on) {
+            // The glow is a blur: drawing it live costs a GPU blur per flame per frame while a list scrolls.
+            // It is rendered once per size and colour into a shared bitmap; rows just draw the bitmap.
+            val sizePx = size.width.toInt().coerceAtLeast(1)
+            val bitmap = LitFlameCache.get(sizePx, palette.fire.glow.copy(alpha = 0.8f), palette.accent)
+            val pad = (bitmap.width - sizePx) / 2
+            drawImage(bitmap, topLeft = Offset(-pad.toFloat(), -pad.toFloat()))
+        } else {
+            val s = size.width / 24f
+            scale(s, s, pivot = Offset.Zero) { drawPath(path, FlameOff) }
         }
     }
 }
 
+/** Pre-rendered lit flames (flame + blurred glow), shared by every FlameMeter. Key: size in px and the two colours. */
+internal object LitFlameCache {
+    private val cache = object : android.util.LruCache<Triple<Int, Int, Int>, ImageBitmap>(24) {}
+    private val flame by lazy { PathParser().parsePathString(FLAME_PATH).toPath() }
+
+    fun get(sizePx: Int, glow: Color, fill: Color): ImageBitmap {
+        val key = Triple(sizePx, glow.toArgb(), fill.toArgb())
+        cache.get(key)?.let { return it }
+        // Room around the flame for the glow to spread.
+        val pad = (sizePx / 6).coerceAtLeast(2)
+        val full = sizePx + 2 * pad
+        val bitmap = android.graphics.Bitmap.createBitmap(full, full, android.graphics.Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(bitmap)
+        val s = sizePx / 24f
+        canvas.translate(pad.toFloat(), pad.toFloat())
+        canvas.scale(s, s)
+        val androidPath = flame.asAndroidPath()
+        canvas.drawPath(androidPath, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            color = glow.toArgb()
+            maskFilter = BlurMaskFilter(1.6f, BlurMaskFilter.Blur.NORMAL)
+        })
+        canvas.drawPath(androidPath, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = fill.toArgb() })
+        val image = bitmap.asImageBitmap().also { it.prepareToDraw() }
+        cache.put(key, image)
+        return image
+    }
+}
 @Preview(showBackground = true, backgroundColor = 0xFF050505)
 @Composable
 private fun FlameMeterPreview() {

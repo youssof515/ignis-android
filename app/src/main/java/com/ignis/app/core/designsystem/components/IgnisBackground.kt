@@ -17,12 +17,7 @@ import com.ignis.app.ui.theme.LocalIgnisPalette
 @Composable
 fun IgnisBackground(content: @Composable () -> Unit) {
     Box(Modifier.fillMaxSize().background(EmberBlack)) {
-        Image(
-            painter = painterResource(LocalIgnisPalette.current.bgRes),
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop,
-        )
+        com.ignis.app.ui.theme.ScreenBackground(LocalIgnisPalette.current.bgRes)
         content()
     }
 }

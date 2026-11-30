@@ -28,6 +28,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -54,6 +56,8 @@ fun BestForRoute(
     BestForScreen(uiState, onOpenExercise, onBack, viewModel::onRetry)
 }
 
+private const val ROW_CONTENT_TYPE = "exercise-row"
+
 @Composable
 fun BestForScreen(
     uiState: BestForUiState,
@@ -72,12 +76,14 @@ fun BestForScreen(
                     color = MaterialTheme.colorScheme.onBackground,
                 )
             }
-            BodyRegionsView(
+            if (!com.ignis.app.core.common.PerfSwitches.off("noheader")) BodyRegionsView(
                 view = uiState.headerView,
                 levels = uiState.headerLevels,
                 crop = Crop.FULL,
                 gender = uiState.gender,
-                modifier = Modifier.size(96.dp, 122.dp),
+                glow = false,
+                // Static while the list scrolls: drawn once into a cached layer, not re-rasterised every frame.
+                modifier = Modifier.size(96.dp, 122.dp).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen },
             )
         }
         Spacer(Modifier.height(12.dp))
@@ -96,13 +102,13 @@ fun BestForScreen(
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                items(uiState.exercises, key = { it.id }) { exercise ->
+                items(uiState.exercises, key = { it.id }, contentType = { ROW_CONTENT_TYPE }) { exercise ->
                     ExerciseRow(exercise, uiState.gender, uiState.thumbnails[exercise.slug], onClick = { onOpenExercise(exercise.slug) })
                 }
-                item { Spacer(Modifier.height(4.dp)) }
+                item(contentType = "spacer") { Spacer(Modifier.height(4.dp)) }
             }
         }
-        FlameLegend(Modifier.padding(vertical = 14.dp))
+        if (!com.ignis.app.core.common.PerfSwitches.off("nolegend")) FlameLegend(Modifier.padding(vertical = 14.dp))
     }
 }
 
