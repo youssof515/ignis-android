@@ -75,7 +75,6 @@ data class WorkoutUiState(
     /** exerciseId -> earlier sessions, newest first */
     val last: Map<String, List<LastPerformance>> = emptyMap(),
     val suggestions: Map<String, WeightSuggestion> = emptyMap(),
-    val nowMs: Long = 0L,
     val finishSummary: FinishSummary? = null,
     val isSaving: Boolean = false,
     val confirmDiscard: Boolean = false,
@@ -105,7 +104,7 @@ class WorkoutViewModel @Inject constructor(
     /** Day to start at once (Today's "Start workout"); -1 = show the start choices. */
     private val autoStartDay: Int = savedStateHandle["dayIndex"] ?: -1
 
-    private val _uiState = MutableStateFlow(WorkoutUiState(nowMs = clock.millis()))
+    private val _uiState = MutableStateFlow(WorkoutUiState())
     val uiState: StateFlow<WorkoutUiState> = _uiState.asStateFlow()
 
     private var userId: String? = null
@@ -177,10 +176,12 @@ class WorkoutViewModel @Inject constructor(
         }
         _uiState.update { it.copy(phase = WorkoutPhase.LOADING) }
         val last = loadLast(day.exercises.map { it.exercise.id })
-        val weights = day.exercises.associate { pe ->
+        // With history: the suggested weight. Without: no entry, so the sets start blank.
+        val weights = day.exercises.mapNotNull { pe ->
             val s = suggest(pe.exercise.group, pe.repsMin, pe.repsMax, last[pe.exercise.id].orEmpty())
-            pe.exercise.id to (s?.weightKg ?: last[pe.exercise.id]?.firstOrNull()?.sets?.maxOfOrNull { it.weightKg } ?: 0.0)
-        }
+            val w = s?.weightKg ?: last[pe.exercise.id]?.firstOrNull()?.sets?.maxOfOrNull { it.weightKg }
+            w?.let { pe.exercise.id to it }
+        }.toMap()
         val title = day.title.ifBlank { "Day ${day.dayIndex}" }
         val draft = startWorkout(uid, title, clock.millis(), assigned.assignment.id, day, weights)
         save(draft)
@@ -222,10 +223,8 @@ class WorkoutViewModel @Inject constructor(
         runCatching { drafts.save(draft) }.onFailure { safeWarn("draft save failed", it) }
     }
 
-    fun onWeightStep(ex: Int, set: Int, deltaKg: Double) = edit { d ->
-        val w = d.exercises.getOrNull(ex)?.sets?.getOrNull(set)?.weightKg ?: return@edit d
-        WorkoutDraftEdits.editSet(d, ex, set, weightKg = (w + deltaKg).coerceAtLeast(0.0))
-    }
+    fun onWeightStep(ex: Int, set: Int, deltaKg: Double) = edit { WorkoutDraftEdits.stepWeight(it, ex, set, deltaKg) }
+    fun onBodyweight(ex: Int, set: Int) = edit { WorkoutDraftEdits.bodyweight(it, ex, set) }
 
     fun onWeightTyped(ex: Int, set: Int, text: String) {
         val kg = text.trim().replace(',', '.').toDoubleOrNull() ?: return
@@ -239,7 +238,14 @@ class WorkoutViewModel @Inject constructor(
 
     fun onRpe(ex: Int, set: Int, rpe: Double?) = edit { WorkoutDraftEdits.editSet(it, ex, set, rpe = rpe, clearRpe = rpe == null) }
     fun onFailedToggle(ex: Int, set: Int, failed: Boolean) = edit { WorkoutDraftEdits.editSet(it, ex, set, failed = failed) }
-    fun onDone(ex: Int, set: Int) = edit { WorkoutDraftEdits.logSet(it, ex, set, clock.millis()) }
+    fun onDone(ex: Int, set: Int) {
+        val d = _uiState.value.draft ?: return
+        if (!WorkoutDraftEdits.canLog(d, ex, set)) {
+            _uiState.update { it.copy(message = BLANK_WEIGHT_MESSAGE) }
+            return
+        }
+        edit { WorkoutDraftEdits.logSet(it, ex, set, clock.millis()) }
+    }
     fun onUndo(ex: Int, set: Int) = edit { WorkoutDraftEdits.undoSet(it, ex, set) }
     fun onAddSet(ex: Int) = edit { WorkoutDraftEdits.addSet(it, ex) }
     fun onRemoveSet(ex: Int, set: Int) = edit { WorkoutDraftEdits.removeSet(it, ex, set) }
@@ -253,13 +259,10 @@ class WorkoutViewModel @Inject constructor(
             val e = exerciseRepository.bySlug(slug) ?: runCatching { exerciseRepository.all() }.getOrNull()?.firstOrNull { it.slug == slug } ?: return@launch
             val last = loadLast(listOf(e.id))
             val s = suggest(e.group, 8, 12, last[e.id].orEmpty())
-            edit { WorkoutDraftEdits.addExercise(it, e, s?.weightKg ?: 0.0) }
+            edit { WorkoutDraftEdits.addExercise(it, e, s?.weightKg) }
             _uiState.value.draft?.let { prepare(it) }
         }
     }
-
-    /** Called every second by the screen (timer + rest bar). */
-    fun onTick() = _uiState.update { it.copy(nowMs = clock.millis()) }
 
     // ------------------------------------------------------------------ finish
 
@@ -276,7 +279,7 @@ class WorkoutViewModel @Inject constructor(
 
     private fun summaryOf(d: WorkoutDraft): FinishSummary {
         val prs = d.exercises.filterNot { it.skipped }.mapNotNull { e ->
-            val top = e.sets.filter { it.done && !it.failed }.maxOfOrNull { it.weightKg } ?: return@mapNotNull null
+            val top = e.sets.filter { it.done && !it.failed }.mapNotNull { it.weightKg }.maxOrNull() ?: return@mapNotNull null
             val before = _uiState.value.last[e.exerciseId].orEmpty().flatMap { it.sets }.maxOfOrNull { it.weightKg } ?: return@mapNotNull null
             if (top > before) "${e.name}: ${SuggestNextWeightUseCase.kg(top)} kg" else null
         }
@@ -318,7 +321,7 @@ class WorkoutViewModel @Inject constructor(
             finishedAt = Instant.ofEpochMilli(d.finishedAtMs ?: nowMs),
             programDayId = d.programDayId,
             sets = d.exercises.filterNot { it.skipped }.flatMap { e ->
-                e.sets.filter { it.done }.mapIndexed { i, s -> LoggedSet(e.exerciseId, i + 1, s.weightKg, s.reps, s.rpe, s.failed) }
+                e.sets.filter { it.done }.mapIndexed { i, s -> LoggedSet(e.exerciseId, i + 1, s.weightKg ?: 0.0, s.reps, s.rpe, s.failed) }
             },
         )
         // Uploaded: the server list already has it. Pending: add it to whatever the server had.
@@ -331,6 +334,7 @@ class WorkoutViewModel @Inject constructor(
 
     companion object {
         const val PENDING_MESSAGE = "Saved on phone · will upload"
+        const val BLANK_WEIGHT_MESSAGE = "Enter a weight first, or tap Bodyweight"
     }
 }
 

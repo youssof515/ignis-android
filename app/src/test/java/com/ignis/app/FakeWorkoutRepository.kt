@@ -35,7 +35,7 @@ class FakeWorkoutRepository : WorkoutRepository {
                     finishedAt = Instant.ofEpochMilli(draft.finishedAtMs!!),
                     programDayId = draft.programDayId,
                     sets = draft.exercises.filterNot { it.skipped }.flatMap { e ->
-                        e.sets.filter { it.done }.mapIndexed { i, s -> LoggedSet(e.exerciseId, i + 1, s.weightKg, s.reps, s.rpe, s.failed) }
+                        e.sets.filter { it.done }.mapIndexed { i, s -> LoggedSet(e.exerciseId, i + 1, s.weightKg ?: 0.0, s.reps, s.rpe, s.failed) }
                     },
                 )
                 id

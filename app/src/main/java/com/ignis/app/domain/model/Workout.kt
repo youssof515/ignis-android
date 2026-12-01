@@ -10,7 +10,8 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class DraftSet(
-    val weightKg: Double,
+    /** null = not entered yet (no history): ✓ Done is refused until a weight, or Bodyweight (0 kg), is set. */
+    val weightKg: Double? = null,
     val reps: Int,
     val rpe: Double? = null,
     val failed: Boolean = false,
@@ -58,7 +59,7 @@ data class WorkoutDraft(
 
     /** Total volume in kg: weight × reps of done, not-failed sets. */
     val volumeKg: Double
-        get() = exercises.filterNot { it.skipped }.sumOf { e -> e.sets.filter { it.done && !it.failed }.sumOf { it.weightKg * it.reps } }
+        get() = exercises.filterNot { it.skipped }.sumOf { e -> e.sets.filter { it.done && !it.failed }.sumOf { (it.weightKg ?: 0.0) * it.reps } }
 }
 
 // ------------------------------------------------------------------ saved on the server

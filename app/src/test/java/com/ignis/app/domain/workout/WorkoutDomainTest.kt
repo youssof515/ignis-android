@@ -135,7 +135,7 @@ class WorkoutDomainTest {
         d = WorkoutDraftEdits.logSet(d, 0, 0, nowMs = 5_000L)
         val sets = d.exercises[0].sets
         assertTrue(sets[0].done)
-        assertEquals(62.5, sets[1].weightKg, 1e-9)
+        assertEquals(62.5, sets[1].weightKg!!, 1e-9)
         assertEquals(10, sets[1].reps)
         assertEquals(8.0, sets[1].rpe!!, 1e-9)
         assertEquals(5_000L + 90_000L, d.restEndsAtMs)
@@ -147,7 +147,7 @@ class WorkoutDomainTest {
     fun edit_remove_fail_andClamp() {
         var d = started()
         d = WorkoutDraftEdits.editSet(d, 0, 1, weightKg = 600.0, reps = 150, failed = true)
-        assertEquals(500.0, d.exercises[0].sets[1].weightKg, 1e-9)
+        assertEquals(500.0, d.exercises[0].sets[1].weightKg!!, 1e-9)
         assertEquals(100, d.exercises[0].sets[1].reps)
         assertTrue(d.exercises[0].sets[1].failed)
         d = WorkoutDraftEdits.removeSet(d, 0, 1)
@@ -157,6 +157,48 @@ class WorkoutDomainTest {
         d = WorkoutDraftEdits.addExercise(d, squat, weight = 100.0)
         d = WorkoutDraftEdits.setSkipped(d, 1, true)
         assertTrue(d.exercises[1].skipped)
+    }
+
+    // ------------------------------------------------ empty weight
+
+    private fun noHistory() = WorkoutDraftEdits.start("u1", "Push", 1_000L, "a1", programDay, startWeights = emptyMap())
+
+    @Test
+    fun noHistory_startsBlank_andDoneIsRefused() {
+        val d = noHistory()
+        assertTrue(d.exercises[0].sets.all { it.weightKg == null })
+        assertTrue(!WorkoutDraftEdits.canLog(d, 0, 0))
+        val after = WorkoutDraftEdits.logSet(d, 0, 0, nowMs = 5_000L)
+        assertEquals("a blank set is not logged", d, after)
+        assertNull(after.restEndsAtMs)
+    }
+
+    @Test
+    fun bodyweight_isAnExplicitZero_andCanBeLogged() {
+        val d = WorkoutDraftEdits.bodyweight(noHistory(), 0, 0)
+        assertEquals(0.0, d.exercises[0].sets[0].weightKg!!, 1e-9)
+        assertTrue(WorkoutDraftEdits.canLog(d, 0, 0))
+        assertTrue(WorkoutDraftEdits.logSet(d, 0, 0, nowMs = 5_000L).exercises[0].sets[0].done)
+    }
+
+    @Test
+    fun stepping_fromBlank_plusGivesTheStep_minusStaysBlank() {
+        assertEquals(2.5, WorkoutDraftEdits.stepWeight(noHistory(), 0, 0, 2.5).exercises[0].sets[0].weightKg!!, 1e-9)
+        assertNull(WorkoutDraftEdits.stepWeight(noHistory(), 0, 0, -2.5).exercises[0].sets[0].weightKg)
+    }
+
+    @Test
+    fun done_copiesTheWeightToTheNextSet_evenWhenItWasBlank() {
+        var d = WorkoutDraftEdits.editSet(noHistory(), 0, 0, weightKg = 22.5, reps = 9)
+        d = WorkoutDraftEdits.logSet(d, 0, 0, nowMs = 5_000L)
+        assertEquals(22.5, d.exercises[0].sets[1].weightKg!!, 1e-9)
+        assertEquals(9, d.exercises[0].sets[1].reps)
+        assertNull("only the next set is filled", d.exercises[0].sets[2].weightKg)
+    }
+
+    @Test
+    fun withHistory_startsAtTheGivenWeight() {
+        assertTrue(started().exercises[0].sets.all { it.weightKg == 60.0 })
     }
 
     @Test

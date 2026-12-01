@@ -89,7 +89,7 @@ class SupabaseWorkoutRepository @Inject constructor(
                         addJsonObject {
                             put("exercise_id", e.exerciseId)
                             put("set_index", i + 1)
-                            put("weight_kg", s.weightKg)
+                            put("weight_kg", s.weightKg ?: 0.0)
                             put("reps", s.reps)
                             if (s.rpe != null) put("rpe", s.rpe) else put("rpe", JsonNull)
                             put("failed", s.failed)

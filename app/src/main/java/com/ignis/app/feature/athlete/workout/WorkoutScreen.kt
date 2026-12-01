@@ -84,6 +84,7 @@ import com.ignis.app.ui.theme.TextSecondary
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 
 private fun kg(v: Double) = SuggestNextWeightUseCase.kg(v)
@@ -107,13 +108,6 @@ fun WorkoutRoute(
         if (state.finishedNav) {
             viewModel.onFinishedNavDone()
             onFinished()
-        }
-    }
-    // One tick per second: the workout timer and the rest bar (both from timestamps, so nothing is lost when closed).
-    LaunchedEffect(state.phase) {
-        while (state.phase == WorkoutPhase.ACTIVE) {
-            viewModel.onTick()
-            delay(1_000)
         }
     }
     WorkoutScreen(state, viewModel, onAddExercise)
@@ -226,17 +220,11 @@ private fun ResumeContent(state: WorkoutUiState, vm: WorkoutViewModel) {
 @Composable
 private fun ActiveContent(state: WorkoutUiState, vm: WorkoutViewModel, onAddExercise: () -> Unit) {
     val d = state.draft ?: return
-    val elapsed = ((state.nowMs - d.startedAtMs) / 1000).coerceAtLeast(0)
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         // Top bar: timer, day title, Finish
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(
-                    "%d:%02d".format(elapsed / 60, elapsed % 60),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.semantics { contentDescription = "Workout time ${elapsed / 60} minutes" },
-                )
+                WorkoutClock(d.startedAtMs)
                 Text(d.title, style = MaterialTheme.typography.bodyMedium, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             TextButton(onClick = vm::onDiscardRequest, modifier = Modifier.heightIn(min = 48.dp)) { Text("Discard", color = TextMuted) }
@@ -256,12 +244,13 @@ private fun ActiveContent(state: WorkoutUiState, vm: WorkoutViewModel, onAddExer
                 OutlineGlassButton("+ Add exercise", onClick = onAddExercise, modifier = Modifier.fillMaxWidth())
             }
         }
-        RestBar(d.restEndsAtMs, d.restTotalMs, state.nowMs, vm)
+        RestBar(d.restEndsAtMs, d.restTotalMs, vm)
     }
 }
 
 @Composable
 private fun ExerciseBlock(ex: Int, e: DraftExercise, state: WorkoutUiState, vm: WorkoutViewModel) {
+    RecomposeCounter("exercise $ex")
     ListCard(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             val m = Modifier.size(64.dp, 54.dp)
@@ -309,7 +298,7 @@ private fun SetRow(ex: Int, i: Int, s: DraftSet, canRemove: Boolean, vm: Workout
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("${i + 1}", style = MaterialTheme.typography.titleMedium, color = doneColor, modifier = Modifier.width(24.dp))
             Stepper(
-                value = "${kg(s.weightKg)} kg",
+                value = s.weightKg?.let { "${kg(it)} kg" } ?: "\u2014 kg",
                 onMinus = { vm.onWeightStep(ex, i, -2.5) },
                 onPlus = { vm.onWeightStep(ex, i, 2.5) },
                 onValueTap = { typing = true },
@@ -330,24 +319,37 @@ private fun SetRow(ex: Int, i: Int, s: DraftSet, canRemove: Boolean, vm: Workout
                 }
             }
         }
+        if (s.weightKg == null && !s.done) {
+            TextButton(onClick = { vm.onBodyweight(ex, i) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text("Bodyweight (0 kg)", color = EmberRedText)
+            }
+        }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("RPE", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
             listOf(7.0, 8.0, 9.0, 10.0).forEach { r ->
                 ChoiceChip(kg(r), selected = s.rpe == r, onClick = { vm.onRpe(ex, i, if (s.rpe == r) null else r) }, modifier = Modifier.weight(1f))
             }
             ChoiceChip(if (s.failed) "Failed" else "Fail?", selected = s.failed, onClick = { vm.onFailedToggle(ex, i, !s.failed) }, modifier = Modifier.weight(1.4f))
+            // A blank weight can't be logged: Done stays disabled until a weight (or Bodyweight) is set.
+            val canLog = s.done || s.weightKg != null
             Box(
                 Modifier
                     .size(48.dp)
                     .clip(RoundedCornerShape(24.dp))
                     .background(if (s.done) EmberRed else GlassSurface)
-                    .clickable(role = Role.Button, onClickLabel = if (s.done) "Undo set ${i + 1}" else "Done, set ${i + 1}") {
+                    .clickable(enabled = canLog, role = Role.Button, onClickLabel = if (s.done) "Undo set ${i + 1}" else "Done, set ${i + 1}") {
                         if (s.done) vm.onUndo(ex, i) else vm.onDone(ex, i)
                     }
-                    .semantics { contentDescription = if (s.done) "Set ${i + 1} done. Tap to undo" else "Mark set ${i + 1} done" },
+                    .semantics {
+                        contentDescription = when {
+                            s.done -> "Set ${i + 1} done. Tap to undo"
+                            canLog -> "Mark set ${i + 1} done"
+                            else -> "Set ${i + 1}: enter a weight first"
+                        }
+                    },
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Filled.Check, contentDescription = null, tint = if (s.done) MaterialTheme.colorScheme.onPrimary else TextSecondary)
+                Icon(Icons.Filled.Check, contentDescription = null, tint = if (s.done) MaterialTheme.colorScheme.onPrimary else if (canLog) TextSecondary else TextMuted.copy(alpha = 0.35f))
             }
         }
     }
@@ -374,8 +376,8 @@ private fun Stepper(value: String, onMinus: () -> Unit, onPlus: () -> Unit, onVa
 }
 
 @Composable
-private fun WeightDialog(current: Double, onDone: (String) -> Unit, onDismiss: () -> Unit) {
-    var text by remember { mutableStateOf(kg(current)) }
+private fun WeightDialog(current: Double?, onDone: (String) -> Unit, onDismiss: () -> Unit) {
+    var text by remember { mutableStateOf(current?.let { kg(it) }.orEmpty()) }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = SheetSurface,
@@ -391,8 +393,9 @@ private fun WeightDialog(current: Double, onDone: (String) -> Unit, onDismiss: (
 
 /** Rest timer: a small bar at the bottom; vibrates at the end (never in silent mode). */
 @Composable
-private fun RestBar(endsAtMs: Long?, totalMs: Long?, nowMs: Long, vm: WorkoutViewModel) {
+private fun RestBar(endsAtMs: Long?, totalMs: Long?, vm: WorkoutViewModel) {
     if (endsAtMs == null || totalMs == null) return
+    val nowMs by rememberNowMs()
     val left = endsAtMs - nowMs
     val context = LocalContext.current
     LaunchedEffect(endsAtMs) {
@@ -417,6 +420,46 @@ private fun RestBar(endsAtMs: Long?, totalMs: Long?, nowMs: Long, vm: WorkoutVie
             TextButton(onClick = vm::onAddRest, modifier = Modifier.heightIn(min = 48.dp)) { Text("+15 s", color = EmberRedText) }
             TextButton(onClick = vm::onSkipRest, modifier = Modifier.heightIn(min = 48.dp)) { Text("Skip", color = TextSecondary) }
         }
+    }
+}
+
+/**
+ * The time now, ticking once a second ONLY while this screen is at least STARTED (visible): no work, no battery,
+ * while the app is in the background. Only the composables that read it recompose (clock, rest bar), not the rows.
+ */
+@Composable
+private fun rememberNowMs(): androidx.compose.runtime.State<Long> {
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    return androidx.compose.runtime.produceState(System.currentTimeMillis(), lifecycle) {
+        lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+            while (true) {
+                value = System.currentTimeMillis()
+                delay(1_000 - System.currentTimeMillis() % 1_000)
+            }
+        }
+    }
+}
+
+@Composable
+private fun WorkoutClock(startedAtMs: Long) {
+    val now by rememberNowMs()
+    val elapsed = ((now - startedAtMs) / 1000).coerceAtLeast(0)
+    Text(
+        "%d:%02d".format(elapsed / 60, elapsed % 60),
+        style = MaterialTheme.typography.headlineMedium,
+        color = MaterialTheme.colorScheme.onBackground,
+        modifier = Modifier.semantics { contentDescription = "Workout time ${elapsed / 60} minutes" },
+    )
+}
+
+/** Debug only (adb shell setprop debug.ignis.perf countrecompose): logs "RECOMPOSE <name>: n" on every recomposition. */
+@Composable
+private fun RecomposeCounter(name: String) {
+    if (!com.ignis.app.core.common.PerfSwitches.off("countrecompose")) return
+    val count = remember { intArrayOf(0) }
+    androidx.compose.runtime.SideEffect {
+        count[0]++
+        com.ignis.app.core.common.debugLog { "RECOMPOSE $name: ${count[0]}" }
     }
 }
 

@@ -104,11 +104,12 @@ object WorkoutDraftEdits {
         assignmentId = assignmentId,
         programDayId = day?.id,
         exercises = day?.exercises.orEmpty().map { pe ->
-            draftExercise(pe.exercise, pe.sets, pe.repsMin, pe.repsMax, pe.restSeconds, startWeights[pe.exercise.id] ?: 0.0)
+            // No history -> blank weight (the athlete types it, or picks Bodyweight); never a silent 0 kg.
+            draftExercise(pe.exercise, pe.sets, pe.repsMin, pe.repsMax, pe.restSeconds, startWeights[pe.exercise.id])
         },
     )
 
-    fun draftExercise(e: Exercise, sets: Int, repsMin: Int, repsMax: Int, restSeconds: Int, weight: Double) = DraftExercise(
+    fun draftExercise(e: Exercise, sets: Int, repsMin: Int, repsMax: Int, restSeconds: Int, weight: Double?) = DraftExercise(
         exerciseId = e.id,
         slug = e.slug,
         name = e.name,
@@ -138,8 +139,25 @@ object WorkoutDraftEdits {
             }
         }
 
-    /** ✓ Done: the set is logged, the next not-done set gets the same values, and the rest timer starts. */
+    /** ±step from the current weight. From blank: + gives the step, − stays blank. */
+    fun stepWeight(d: WorkoutDraft, ex: Int, set: Int, deltaKg: Double): WorkoutDraft {
+        val w = d.exercises.getOrNull(ex)?.sets?.getOrNull(set)?.weightKg
+        val next = when {
+            w != null -> (w + deltaKg).coerceAtLeast(0.0)
+            deltaKg > 0 -> deltaKg
+            else -> return d
+        }
+        return editSet(d, ex, set, weightKg = next)
+    }
+
+    /** Bodyweight work: an explicit 0 kg (blank is never logged as 0). */
+    fun bodyweight(d: WorkoutDraft, ex: Int, set: Int) = editSet(d, ex, set, weightKg = 0.0)
+
+    fun canLog(d: WorkoutDraft, ex: Int, set: Int): Boolean = d.exercises.getOrNull(ex)?.sets?.getOrNull(set)?.weightKg != null
+
+    /** ✓ Done: the set is logged, the next not-done set gets the same values, and the rest timer starts. A blank weight is refused. */
     fun logSet(d: WorkoutDraft, ex: Int, set: Int, nowMs: Long): WorkoutDraft {
+        if (!canLog(d, ex, set)) return d
         val logged = d.editExercise(ex) { e ->
             val current = e.sets.getOrNull(set) ?: return@editExercise e
             e.copy(sets = e.sets.mapIndexed { i, s ->
@@ -157,14 +175,14 @@ object WorkoutDraftEdits {
     fun undoSet(d: WorkoutDraft, ex: Int, set: Int) = d.editExercise(ex) { e -> e.editSet(set) { it.copy(done = false) } }
 
     fun addSet(d: WorkoutDraft, ex: Int) = d.editExercise(ex) { e ->
-        if (e.sets.size >= 20) e else e.copy(sets = e.sets + (e.sets.lastOrNull()?.copy(done = false, failed = false) ?: DraftSet(0.0, e.repsMax)))
+        if (e.sets.size >= 20) e else e.copy(sets = e.sets + (e.sets.lastOrNull()?.copy(done = false, failed = false) ?: DraftSet(null, e.repsMax)))
     }
 
     fun removeSet(d: WorkoutDraft, ex: Int, set: Int) = d.editExercise(ex) { e ->
         if (e.sets.size <= 1) e else e.copy(sets = e.sets.filterIndexed { i, _ -> i != set })
     }
 
-    fun addExercise(d: WorkoutDraft, e: Exercise, weight: Double = 0.0) =
+    fun addExercise(d: WorkoutDraft, e: Exercise, weight: Double? = null) =
         d.copy(exercises = d.exercises + draftExercise(e, sets = 3, repsMin = 8, repsMax = 12, restSeconds = 90, weight = weight))
 
     fun setSkipped(d: WorkoutDraft, ex: Int, skipped: Boolean) = d.editExercise(ex) { it.copy(skipped = skipped) }

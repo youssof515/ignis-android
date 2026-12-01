@@ -126,6 +126,21 @@ class WorkoutViewModelTest {
     }
 
     @Test
+    fun noHistory_startsBlank_doneShowsAMessage_bodyweightUnblocks() {
+        workouts.last = emptyMap()
+        val vm = started()
+        assertTrue(vm.uiState.value.draft!!.exercises[0].sets.all { it.weightKg == null })
+        vm.onDone(0, 0)
+        assertEquals(WorkoutViewModel.BLANK_WEIGHT_MESSAGE, vm.uiState.value.message)
+        assertTrue(!vm.uiState.value.draft!!.exercises[0].sets[0].done)
+
+        vm.onBodyweight(0, 0)
+        vm.onDone(0, 0)
+        assertTrue(vm.uiState.value.draft!!.exercises[0].sets[0].done)
+        assertEquals(0.0, vm.uiState.value.draft!!.exercises[0].sets[1].weightKg!!, 1e-9) // copied to the next set
+    }
+
+    @Test
     fun todaysStartButton_startsAtOnce() {
         assertEquals(WorkoutPhase.ACTIVE, vm(dayIndex = 1).uiState.value.phase)
     }
@@ -138,7 +153,7 @@ class WorkoutViewModelTest {
         vm.onDone(0, 0)
         var sets = vm.uiState.value.draft!!.exercises[0].sets
         assertTrue(sets[0].done)
-        assertEquals(65.0, sets[1].weightKg, 1e-9)
+        assertEquals(65.0, sets[1].weightKg!!, 1e-9)
         assertEquals(10, sets[1].reps)
         assertNotNull(vm.uiState.value.draft!!.restEndsAtMs)
 
@@ -194,7 +209,7 @@ class WorkoutViewModelTest {
 
     @Test
     fun reopen_withADraft_asksToResume_andDiscardClearsIt() {
-        drafts.drafts["u1"] = WorkoutDraftEdits.logSet(WorkoutDraftEdits.start("u1", "Push", clock.millis(), "a1", day, emptyMap()), 0, 0, clock.millis())
+        drafts.drafts["u1"] = WorkoutDraftEdits.logSet(WorkoutDraftEdits.start("u1", "Push", clock.millis(), "a1", day, mapOf(bench.id to 60.0)), 0, 0, clock.millis())
         val vm = vm()
         assertEquals(WorkoutPhase.RESUME_PROMPT, vm.uiState.value.phase)
         vm.onResume()
