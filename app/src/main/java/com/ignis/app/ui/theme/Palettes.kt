@@ -35,6 +35,8 @@ data class IgnisPalette(
     val accent: Color,
     val accentDeep: Color,
     val accentSoft: Color,
+    /** The light accent: the rest countdown in its last 10 s. */
+    val accentLight: Color,
     val glow: Color,
     /** 2 colors, or 3 in BLEND. */
     val primaryGradient: List<Color>,
@@ -46,6 +48,7 @@ val EmberPalette = IgnisPalette(
     accent = Color(0xFFFF3B26),
     accentDeep = Color(0xFFC40800),
     accentSoft = Color(0xFFFF8A7E),
+    accentLight = Color(0xFFFFD0C8),
     glow = Color(0xFFFF2814),
     primaryGradient = listOf(Color(0xFFFF3B26), Color(0xFFC40800)),
     bgRes = R.drawable.bg_smoke,
@@ -65,6 +68,7 @@ val VioletPalette = IgnisPalette(
     accent = Color(0xFFB13BFF),
     accentDeep = Color(0xFF6A12C4),
     accentSoft = Color(0xFFD9A6FF),
+    accentLight = Color(0xFFF2B0FF),
     glow = Color(0xFFA94DFF),
     primaryGradient = listOf(Color(0xFFB13BFF), Color(0xFF6A12C4)),
     bgRes = R.drawable.bg_smoke_violet,
@@ -84,6 +88,7 @@ val BlendPalette = IgnisPalette(
     accent = Color(0xFFE0249A),
     accentDeep = Color(0xFF7A12D8),
     accentSoft = Color(0xFFF59ACB),
+    accentLight = Color(0xFFFFD0E6),
     glow = Color(0xFFE0249A),
     primaryGradient = listOf(Color(0xFFFF3B26), Color(0xFFE0249A), Color(0xFFB13BFF)),
     bgRes = R.drawable.bg_smoke_blend,

@@ -169,7 +169,11 @@ object WorkoutDraftEdits {
             })
         }
         val rest = d.exercises.getOrNull(ex)?.restSeconds ?: 0
-        return if (rest > 0) logged.copy(restEndsAtMs = nowMs + rest * 1000L, restTotalMs = rest * 1000L) else logged
+        return if (rest > 0) {
+            logged.copy(restEndsAtMs = nowMs + rest * 1000L, restTotalMs = rest * 1000L, restAfterExercise = ex, restAfterSet = set, restMinimized = false)
+        } else {
+            logged
+        }
     }
 
     fun undoSet(d: WorkoutDraft, ex: Int, set: Int) = d.editExercise(ex) { e -> e.editSet(set) { it.copy(done = false) } }
@@ -187,7 +191,7 @@ object WorkoutDraftEdits {
 
     fun setSkipped(d: WorkoutDraft, ex: Int, skipped: Boolean) = d.editExercise(ex) { it.copy(skipped = skipped) }
 
-    fun skipRest(d: WorkoutDraft) = d.copy(restEndsAtMs = null, restTotalMs = null)
+    fun skipRest(d: WorkoutDraft) = d.copy(restEndsAtMs = null, restTotalMs = null, restAfterExercise = null, restAfterSet = null, restMinimized = false)
 
     /** Time left in the rest, or null when there is none or it is over (the bar is hidden). */
     fun restLeftMs(d: WorkoutDraft, nowMs: Long): Long? = d.restEndsAtMs?.let { it - nowMs }?.takeIf { it > 0 }
@@ -201,12 +205,28 @@ object WorkoutDraftEdits {
     /** Clears the rest when the countdown that just ended is still the current one (+15 s moves the end). */
     fun restFinished(d: WorkoutDraft, endedAtMs: Long) = if (d.restEndsAtMs == endedAtMs) skipRest(d) else d
 
+    /**
+     * ±[seconds] on the running rest (−15 / +15). The end never goes before now (time left ≥ 0); the ring's total
+     * grows with +15 so it never jumps back to full.
+     */
     fun addRest(d: WorkoutDraft, seconds: Int, nowMs: Long): WorkoutDraft {
         val end = d.restEndsAtMs ?: return d
-        val base = maxOf(end, nowMs)
-        return d.copy(restEndsAtMs = base + seconds * 1000L, restTotalMs = (d.restTotalMs ?: 0L) + seconds * 1000L)
+        val newEnd = maxOf(end + seconds * 1000L, nowMs)
+        val total = maxOf(d.restTotalMs ?: 0L, newEnd - nowMs)
+        return d.copy(restEndsAtMs = newEnd, restTotalMs = total)
     }
-}
+
+    fun minimizeRest(d: WorkoutDraft) = if (d.restEndsAtMs != null) d.copy(restMinimized = true) else d
+    fun reopenRest(d: WorkoutDraft) = d.copy(restMinimized = false)
+
+    /** The next set to do after (ex, set): the next not-done set of that exercise, else of the next exercises. */
+    fun nextSet(d: WorkoutDraft, ex: Int, set: Int): Pair<Int, Int>? {
+        d.exercises.forEachIndexed { e, exercise ->
+            if (e < ex || exercise.skipped) return@forEachIndexed
+            exercise.sets.forEachIndexed { s, it -> if (!it.done && (e > ex || s > set)) return e to s }
+        }
+        return null
+    }}
 
 class StartWorkoutUseCase @Inject constructor() {
     operator fun invoke(userId: String, title: String, nowMs: Long, assignmentId: String?, day: ProgramDay?, startWeights: Map<String, Double>) =

@@ -219,34 +219,68 @@ private fun ResumeContent(state: WorkoutUiState, vm: WorkoutViewModel) {
 @Composable
 private fun ActiveContent(state: WorkoutUiState, vm: WorkoutViewModel, onAddExercise: () -> Unit) {
     val d = state.draft ?: return
-    Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        // Top bar: timer, day title, Finish
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                WorkoutClock(d.startedAtMs)
-                Text(d.title, style = MaterialTheme.typography.bodyMedium, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            TextButton(onClick = vm::onDiscardRequest, modifier = Modifier.heightIn(min = 48.dp)) { Text("Discard", color = TextMuted) }
-            GlowButton("FINISH", onClick = vm::onFinishRequest, modifier = Modifier.width(120.dp))
-        }
-        state.message?.let { Text(it, color = EmberRedText, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 16.dp)) }
+    // The clock state is passed down, never read here: the list does not recompose on ticks.
+    val now = rememberNowMs()
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val context = LocalContext.current
+    var go by remember { mutableStateOf(false) }
 
-        LazyColumn(
-            Modifier.weight(1f),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            itemsIndexed(d.exercises, key = { i, e -> "${e.exerciseId}-$i" }, contentType = { _, _ -> "exercise" }) { ex, e ->
-                ExerciseBlock(ex, e, state, vm)
+    // The rest ends: one short vibration (not in silent mode), "Go" for ~600 ms, close, scroll to the next set.
+    val restEnd = d.restEndsAtMs
+    LaunchedEffect(restEnd) {
+        if (restEnd == null) return@LaunchedEffect
+        val wait = restEnd - System.currentTimeMillis()
+        if (wait > 0) {
+            delay(wait)
+            vibrateIfAllowed(context)
+            go = true
+            delay(600)
+            go = false
+        }
+        vm.onRestFinished(restEnd)
+    }
+    LaunchedEffect(state.scrollToExercise) {
+        state.scrollToExercise?.let {
+            listState.animateScrollToItem(it)
+            vm.onScrolled()
+        }
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().statusBarsPadding()) {
+            // Top bar: timer, day title, Finish
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    WorkoutClock(d.startedAtMs, now)
+                    Text(d.title, style = MaterialTheme.typography.bodyMedium, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                TextButton(onClick = vm::onDiscardRequest, modifier = Modifier.heightIn(min = 48.dp)) { Text("Discard", color = TextMuted) }
+                GlowButton("FINISH", onClick = vm::onFinishRequest, modifier = Modifier.width(120.dp))
             }
-            item(contentType = "add") {
-                OutlineGlassButton("+ Add exercise", onClick = onAddExercise, modifier = Modifier.fillMaxWidth())
+            state.message?.let { Text(it, color = EmberRedText, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 16.dp)) }
+
+            LazyColumn(
+                Modifier.weight(1f),
+                state = listState,
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 80.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                itemsIndexed(d.exercises, key = { i, e -> "${e.exerciseId}-$i" }, contentType = { _, _ -> "exercise" }) { ex, e ->
+                    ExerciseBlock(ex, e, state, vm)
+                }
+                item(contentType = "add") {
+                    OutlineGlassButton("+ Add exercise", onClick = onAddExercise, modifier = Modifier.fillMaxWidth())
+                }
             }
         }
-        RestBar(d.restEndsAtMs, vm)
+        if (restEnd != null && d.restMinimized) {
+            RestPill(restEnd, now, onOpen = vm::onReopenRest, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))
+        }
+        if (restEnd != null && !d.restMinimized) {
+            RestScreen(d, now, go, onMinus = vm::onRemoveRest, onPlus = vm::onAddRest, onSkip = vm::onSkipRest, onMinimize = vm::onMinimizeRest)
+        }
     }
 }
-
 @Composable
 private fun ExerciseBlock(ex: Int, e: DraftExercise, state: WorkoutUiState, vm: WorkoutViewModel) {
     RecomposeCounter("exercise $ex")
@@ -419,50 +453,11 @@ private fun WeightDialog(current: Double?, onDone: (String) -> Unit, onDismiss: 
 }
 
 /**
- * Rest countdown: "REST 1:24" + [+15s] + [Skip]. No progress bar, no animation; only [RestCountdownText] reads the
- * 1-second clock. Time left = end time (stored in the draft) − now, so it survives leaving the screen, locking the
- * phone and an app kill. At 0: one short vibration (not in silent mode), then the bar hides.
- */
-@Composable
-private fun RestBar(endsAtMs: Long?, vm: WorkoutViewModel) {
-    if (endsAtMs == null) return
-    val context = LocalContext.current
-    LaunchedEffect(endsAtMs) {
-        val wait = endsAtMs - System.currentTimeMillis()
-        if (wait > 0) {
-            delay(wait)
-            vibrateIfAllowed(context)
-        }
-        vm.onRestFinished(endsAtMs)
-    }
-    Row(
-        Modifier.fillMaxWidth().background(SheetSurface).padding(horizontal = 16.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RestCountdownText(endsAtMs, Modifier.weight(1f))
-        TextButton(onClick = vm::onAddRest, modifier = Modifier.heightIn(min = 48.dp)) { Text("+15s", color = EmberRedText) }
-        TextButton(onClick = vm::onSkipRest, modifier = Modifier.heightIn(min = 48.dp)) { Text("Skip", color = TextSecondary) }
-    }
-}
-
-/** The only part that recomposes each second. The last 10 s are in the theme accent colour. */
-@Composable
-private fun RestCountdownText(endsAtMs: Long, modifier: Modifier = Modifier) {
-    val now by rememberNowMs()
-    val left = (endsAtMs - now).coerceAtLeast(0)
-    Text(
-        "REST " + com.ignis.app.domain.usecase.WorkoutDraftEdits.formatRest(left),
-        style = MaterialTheme.typography.titleMedium,
-        color = if (left <= 10_000) EmberRed else MaterialTheme.colorScheme.onSurface,
-        modifier = modifier.semantics { contentDescription = "Rest, ${(left + 999) / 1000} seconds left" },
-    )
-}
-/**
  * The time now, ticking once a second ONLY while this screen is at least STARTED (visible): no work, no battery,
  * while the app is in the background. Only the composables that read it recompose (clock, rest bar), not the rows.
  */
 @Composable
-private fun rememberNowMs(): androidx.compose.runtime.State<Long> {
+internal fun rememberNowMs(): androidx.compose.runtime.State<Long> {
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     return androidx.compose.runtime.produceState(System.currentTimeMillis(), lifecycle) {
         lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
@@ -475,9 +470,8 @@ private fun rememberNowMs(): androidx.compose.runtime.State<Long> {
 }
 
 @Composable
-private fun WorkoutClock(startedAtMs: Long) {
-    val now by rememberNowMs()
-    val elapsed = ((now - startedAtMs) / 1000).coerceAtLeast(0)
+private fun WorkoutClock(startedAtMs: Long, now: androidx.compose.runtime.State<Long>) {
+    val elapsed = ((now.value - startedAtMs) / 1000).coerceAtLeast(0)
     Text(
         "%d:%02d".format(elapsed / 60, elapsed % 60),
         style = MaterialTheme.typography.headlineMedium,

@@ -50,6 +50,11 @@ data class WorkoutDraft(
     /** The rest timer, as a timestamp: it keeps counting while the app is closed. */
     val restEndsAtMs: Long? = null,
     val restTotalMs: Long? = null,
+    /** The set the rest follows (exercise index, set index): "Set 2 of 3 done". */
+    val restAfterExercise: Int? = null,
+    val restAfterSet: Int? = null,
+    /** The rest screen was minimized to the "REST 1:12" pill (Back / swipe down). */
+    val restMinimized: Boolean = false,
     /** Finished on the phone but not on the server yet ("Saved on phone · will upload"). */
     val finishedAtMs: Long? = null,
     val notes: String = "",

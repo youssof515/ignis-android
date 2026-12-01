@@ -141,6 +141,39 @@ class WorkoutViewModelTest {
     }
 
     @Test
+    fun restAtZero_closes_andScrollsToTheNextSet() {
+        val vm = started()
+        vm.onDone(0, 2) // the last set of the only exercise: next is none
+        vm.onDone(0, 0)
+        val end = vm.uiState.value.draft!!.restEndsAtMs!!
+        vm.onRestFinished(end - 1) // an older countdown ending does nothing
+        assertNotNull(vm.uiState.value.draft!!.restEndsAtMs)
+        vm.onRestFinished(end)
+        assertNull(vm.uiState.value.draft!!.restEndsAtMs)
+        assertEquals("next set (set 2) is in exercise 0", 0, vm.uiState.value.scrollToExercise)
+        vm.onScrolled()
+        assertNull(vm.uiState.value.scrollToExercise)
+    }
+
+    @Test
+    fun rest_minimize_reopen_plusMinus_skip() {
+        val vm = started()
+        vm.onDone(0, 0)
+        val end = vm.uiState.value.draft!!.restEndsAtMs!!
+        vm.onMinimizeRest()
+        assertTrue(vm.uiState.value.draft!!.restMinimized)
+        vm.onReopenRest()
+        assertTrue(!vm.uiState.value.draft!!.restMinimized)
+        vm.onAddRest()
+        assertEquals(end + 15_000L, vm.uiState.value.draft!!.restEndsAtMs)
+        vm.onRemoveRest()
+        assertEquals(end, vm.uiState.value.draft!!.restEndsAtMs)
+        vm.onSkipRest()
+        assertNull(vm.uiState.value.draft!!.restEndsAtMs)
+        assertEquals("every change is saved", vm.uiState.value.draft, drafts.drafts["u1"])
+    }
+
+    @Test
     fun todaysStartButton_startsAtOnce() {
         assertEquals(WorkoutPhase.ACTIVE, vm(dayIndex = 1).uiState.value.phase)
     }

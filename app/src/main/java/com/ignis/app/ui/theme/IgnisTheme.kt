@@ -92,6 +92,7 @@ private fun animatePalette(t: IgnisPalette): IgnisPalette {
         accent = animated(t.accent),
         accentDeep = animated(t.accentDeep),
         accentSoft = animated(t.accentSoft),
+        accentLight = animated(t.accentLight),
         glow = animated(t.glow),
         primaryGradient = animated(t.primaryGradient.toThreeStops()),
         bgRes = t.bgRes,

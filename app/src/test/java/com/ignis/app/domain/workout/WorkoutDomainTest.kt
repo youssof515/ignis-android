@@ -200,6 +200,61 @@ class WorkoutDomainTest {
         assertEquals("the old countdown ending doesn't clear the +15 s one", extended, WorkoutDraftEdits.restFinished(extended, 100_000L))
     }
 
+    @Test
+    fun rest_minus15_neverBelowZero() {
+        val d = WorkoutDraftEdits.logSet(started(), 0, 0, nowMs = 10_000L) // ends at 100 s
+        assertEquals(85_000L, WorkoutDraftEdits.addRest(d, -15, nowMs = 20_000L).restEndsAtMs)
+        val clamped = WorkoutDraftEdits.addRest(d, -15, nowMs = 95_000L)
+        assertEquals("time left stops at 0", 95_000L, clamped.restEndsAtMs)
+        assertNull(WorkoutDraftEdits.restLeftMs(clamped, 95_000L))
+    }
+
+    @Test
+    fun rest_remembersTheSet_andMinimizeReopen() {
+        val d = WorkoutDraftEdits.logSet(started(), 0, 1, nowMs = 10_000L)
+        assertEquals(0, d.restAfterExercise)
+        assertEquals(1, d.restAfterSet)
+        val min = WorkoutDraftEdits.minimizeRest(d)
+        assertTrue(min.restMinimized)
+        assertEquals("minimizing keeps the countdown", d.restEndsAtMs, min.restEndsAtMs)
+        assertTrue(!WorkoutDraftEdits.reopenRest(min).restMinimized)
+        assertTrue("a new Done opens the full screen again", !WorkoutDraftEdits.logSet(min, 0, 2, 50_000L).restMinimized)
+        assertTrue(!WorkoutDraftEdits.minimizeRest(started()).restMinimized) // no rest: nothing to minimize
+        assertNull(WorkoutDraftEdits.skipRest(min).restAfterSet)
+    }
+
+    @Test
+    fun rest_minimizedState_survivesRestore() {
+        val d = WorkoutDraftEdits.minimizeRest(WorkoutDraftEdits.logSet(started(), 0, 0, nowMs = 10_000L))
+        val json = Json { encodeDefaults = true }
+        val back = json.decodeFromString(WorkoutDraft.serializer(), json.encodeToString(WorkoutDraft.serializer(), d))
+        assertTrue(back.restMinimized)
+        assertEquals(0, back.restAfterSet)
+        assertEquals(100_000L, back.restEndsAtMs)
+    }
+
+    @Test
+    fun nextSet_isTheNextNotDoneSet_thenTheNextExercise_skippingSkipped() {
+        var d = WorkoutDraftEdits.addExercise(started(), squat, 100.0)
+        d = WorkoutDraftEdits.addExercise(d, bench, 60.0)
+        d = WorkoutDraftEdits.logSet(d, 0, 0, 1L)
+        assertEquals(0 to 1, WorkoutDraftEdits.nextSet(d, 0, 0))
+        d = WorkoutDraftEdits.logSet(WorkoutDraftEdits.logSet(d, 0, 1, 2L), 0, 2, 3L)
+        assertEquals(1 to 0, WorkoutDraftEdits.nextSet(d, 0, 2))
+        d = WorkoutDraftEdits.setSkipped(d, 1, true)
+        assertEquals("skipped exercises are passed over", 2 to 0, WorkoutDraftEdits.nextSet(d, 0, 2))
+    }
+
+    @Test
+    fun announcement_every15s_thenAt10_and0() {
+        assertEquals("Rest, 1 minute 30 seconds left", com.ignis.app.feature.athlete.workout.announcement(84_000L))
+        assertEquals("Rest, 1 minute 30 seconds left", com.ignis.app.feature.athlete.workout.announcement(90_000L))
+        assertEquals("Rest, 1 minute 15 seconds left", com.ignis.app.feature.athlete.workout.announcement(74_000L))
+        assertEquals("Rest, 15 seconds left", com.ignis.app.feature.athlete.workout.announcement(14_000L))
+        assertEquals("Rest, 10 seconds left", com.ignis.app.feature.athlete.workout.announcement(9_000L))
+        assertEquals("Rest over", com.ignis.app.feature.athlete.workout.announcement(0L))
+    }
+
     // ------------------------------------------------ empty weight
 
     private fun noHistory() = WorkoutDraftEdits.start("u1", "Push", 1_000L, "a1", programDay, startWeights = emptyMap())

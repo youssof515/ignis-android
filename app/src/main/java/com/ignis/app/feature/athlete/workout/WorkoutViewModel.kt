@@ -83,6 +83,8 @@ data class WorkoutUiState(
     /** Set when the workout is saved (uploaded or pending): the screen opens Celebrate. */
     val finishedNav: Boolean = false,
     val loadError: String? = null,
+    /** After a rest ends: scroll the workout to this exercise (consumed by the screen). */
+    val scrollToExercise: Int? = null,
 )
 
 @HiltViewModel
@@ -251,8 +253,19 @@ class WorkoutViewModel @Inject constructor(
     fun onRemoveSet(ex: Int, set: Int) = edit { WorkoutDraftEdits.removeSet(it, ex, set) }
     fun onSkip(ex: Int, skipped: Boolean) = edit { WorkoutDraftEdits.setSkipped(it, ex, skipped) }
     fun onSkipRest() = edit { WorkoutDraftEdits.skipRest(it) }
-    fun onRestFinished(endedAtMs: Long) = edit { WorkoutDraftEdits.restFinished(it, endedAtMs) }
+    /** The countdown reached 0: close the rest and scroll the workout to the next set. */
+    fun onRestFinished(endedAtMs: Long) {
+        val d = _uiState.value.draft ?: return
+        if (d.restEndsAtMs != endedAtMs) return
+        val next = WorkoutDraftEdits.nextSet(d, d.restAfterExercise ?: 0, d.restAfterSet ?: -1)
+        edit { WorkoutDraftEdits.restFinished(it, endedAtMs) }
+        _uiState.update { it.copy(scrollToExercise = next?.first) }
+    }
     fun onAddRest() = edit { WorkoutDraftEdits.addRest(it, 15, clock.millis()) }
+    fun onRemoveRest() = edit { WorkoutDraftEdits.addRest(it, -15, clock.millis()) }
+    fun onMinimizeRest() = edit { WorkoutDraftEdits.minimizeRest(it) }
+    fun onReopenRest() = edit { WorkoutDraftEdits.reopenRest(it) }
+    fun onScrolled() = _uiState.update { it.copy(scrollToExercise = null) }
 
     /** From the exercise picker (pick mode returns a slug). */
     fun onExercisePicked(slug: String) {

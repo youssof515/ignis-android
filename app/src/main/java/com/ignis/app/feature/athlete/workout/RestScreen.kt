@@ -1,0 +1,224 @@
+package com.ignis.app.feature.athlete.workout
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.ignis.app.core.designsystem.components.GlowButton
+import com.ignis.app.core.designsystem.components.OutlineGlassButton
+import com.ignis.app.domain.model.WorkoutDraft
+import com.ignis.app.domain.usecase.SuggestNextWeightUseCase
+import com.ignis.app.domain.usecase.WorkoutDraftEdits
+import com.ignis.app.ui.theme.AccentLight
+import com.ignis.app.ui.theme.EmberRed
+import com.ignis.app.ui.theme.EmberRedText
+import com.ignis.app.ui.theme.SheetSurface
+import com.ignis.app.ui.theme.TextSecondary
+
+/**
+ * The full-screen rest screen (above the workout, which stays composed and does not recompose).
+ * [now] ticks once a second; it is read in the ring's DRAW phase and in [RestCountdown] only.
+ * [go] is true for ~600 ms when the countdown reached 0.
+ */
+@Composable
+fun RestScreen(
+    draft: WorkoutDraft,
+    now: State<Long>,
+    go: Boolean,
+    onMinus: () -> Unit,
+    onPlus: () -> Unit,
+    onSkip: () -> Unit,
+    onMinimize: () -> Unit,
+) {
+    val endsAt = draft.restEndsAtMs ?: return
+    val total = (draft.restTotalMs ?: 0L).coerceAtLeast(1L)
+    val accent = EmberRed
+    val track = accent.copy(alpha = 0.18f)
+    val ex = draft.restAfterExercise ?: 0
+    val set = draft.restAfterSet ?: 0
+    val exercise = draft.exercises.getOrNull(ex)
+    val next = remember(draft) { WorkoutDraftEdits.nextSet(draft, ex, set) }
+
+    BackHandler(onBack = onMinimize)
+    // Keep the screen on only while the rest screen is visible.
+    val view = LocalView.current
+    DisposableEffect(Unit) {
+        view.keepScreenOn = true
+        onDispose { view.keepScreenOn = false }
+    }
+
+    val dragged = remember { floatArrayOf(0f) }
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .statusBarsPadding()
+            .pointerInput(Unit) {
+                // Swipe down = minimize to the pill.
+                detectVerticalDragGestures(
+                    onDragStart = { dragged[0] = 0f },
+                    onDragEnd = { if (dragged[0] > 150f) onMinimize() },
+                ) { _, dy -> dragged[0] += dy }
+            }
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("R E S T", style = MaterialTheme.typography.labelSmall, color = TextSecondary, modifier = Modifier.weight(1f))
+            if (exercise != null) {
+                Text("Set ${set + 1} of ${exercise.sets.size} done", style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
+            }
+        }
+        Spacer(Modifier.height(32.dp))
+
+        // Ring: 200 dp, 12 dp stroke, from 12 o'clock, EMPTYING as time passes. Progress is read while drawing.
+        val announce by remember(endsAt) { derivedStateOf { announcement(endsAt - now.value) } }
+        Box(
+            Modifier
+                .size(200.dp)
+                .semantics {
+                    contentDescription = announce
+                    liveRegion = LiveRegionMode.Polite
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(Modifier.size(200.dp)) {
+                val stroke = 12.dp.toPx()
+                val inset = stroke / 2
+                val arcSize = Size(size.width - stroke, size.height - stroke)
+                drawArc(track, 0f, 360f, useCenter = false, topLeft = Offset(inset, inset), size = arcSize, style = Stroke(stroke))
+                val left = (endsAt - now.value).coerceAtLeast(0L)
+                val fraction = (left.toFloat() / total).coerceIn(0f, 1f)
+                drawArc(accent, -90f, 360f * fraction, useCenter = false, topLeft = Offset(inset, inset), size = arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clearAndSetSemantics { }) {
+                if (go) {
+                    Text("Go", fontSize = 52.sp, fontWeight = FontWeight.Medium, color = AccentLight)
+                } else {
+                    RestCountdown(endsAt, now)
+                }
+                Text("of ${WorkoutDraftEdits.formatRest(total)}", style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
+            }
+        }
+        Spacer(Modifier.height(32.dp))
+
+        if (next != null) {
+            val ne = draft.exercises[next.first]
+            val ns = ne.sets[next.second]
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .background(accent.copy(alpha = 0.12f), RoundedCornerShape(20.dp))
+                    .border(1.dp, accent.copy(alpha = 0.5f), RoundedCornerShape(20.dp))
+                    .padding(16.dp),
+            ) {
+                Text("NEXT", style = MaterialTheme.typography.labelSmall, color = EmberRedText)
+                Text("${ne.name} · Set ${next.second + 1}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                Text(
+                    "${ns.weightKg?.let { SuggestNextWeightUseCase.kg(it) } ?: "—"} kg × ${ns.reps}",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = TextSecondary,
+                )
+            }
+            Spacer(Modifier.height(20.dp))
+        }
+
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlineGlassButton("−15 s", onClick = onMinus, modifier = Modifier.weight(1f).semantics { contentDescription = "15 seconds less rest" })
+            OutlineGlassButton("+15 s", onClick = onPlus, modifier = Modifier.weight(1f).semantics { contentDescription = "15 seconds more rest" })
+        }
+        Spacer(Modifier.height(12.dp))
+        GlowButton("SKIP REST", onClick = onSkip, modifier = Modifier.fillMaxWidth())
+    }
+}
+
+/** The big number: the only composable that recomposes every second. The last 10 s use the light accent. */
+@Composable
+private fun RestCountdown(endsAt: Long, now: State<Long>) {
+    val left = (endsAt - now.value).coerceAtLeast(0L)
+    Text(
+        WorkoutDraftEdits.formatRest(left),
+        fontSize = 52.sp,
+        fontWeight = FontWeight.Medium,
+        color = if (left <= 10_000) AccentLight else MaterialTheme.colorScheme.onBackground,
+    )
+}
+
+/** The minimized rest: a small pill at the bottom of the workout ("REST 1:12"); tap to reopen. */
+@Composable
+fun RestPill(endsAt: Long, now: State<Long>, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .heightIn(min = 48.dp)
+            .background(SheetSurface, RoundedCornerShape(24.dp))
+            .border(1.dp, EmberRed.copy(alpha = 0.5f), RoundedCornerShape(24.dp))
+            .clickable(role = Role.Button, onClickLabel = "Open rest timer", onClick = onOpen)
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        PillText(endsAt, now)
+    }
+}
+
+@Composable
+private fun PillText(endsAt: Long, now: State<Long>) {
+    val left = (endsAt - now.value).coerceAtLeast(0L)
+    Text("REST " + WorkoutDraftEdits.formatRest(left), style = MaterialTheme.typography.titleMedium, color = if (left <= 10_000) AccentLight else MaterialTheme.colorScheme.onSurface)
+}
+
+/**
+ * What screen readers hear: every 15 s ("Rest, 1 minute 15 seconds left"), then at 10 s and at 0, never every second.
+ * Pure, for tests.
+ */
+fun announcement(leftMs: Long): String {
+    val secs = ((leftMs.coerceAtLeast(0) + 999) / 1000).toInt()
+    if (secs <= 0) return "Rest over"
+    val spoken = if (secs <= 10) 10 else ((secs + 14) / 15) * 15
+    val m = spoken / 60
+    val s = spoken % 60
+    val parts = listOfNotNull(
+        if (m > 0) "$m minute" + (if (m > 1) "s" else "") else null,
+        if (s > 0) "$s seconds" else null,
+    )
+    return "Rest, ${parts.joinToString(" ")} left"
+}

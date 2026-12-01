@@ -13,6 +13,7 @@ val LocalIgnisPalette = staticCompositionLocalOf { EmberPalette }
 val EmberRed: Color @Composable @ReadOnlyComposable get() = LocalIgnisPalette.current.accent
 val EmberRedDeep: Color @Composable @ReadOnlyComposable get() = LocalIgnisPalette.current.accentDeep
 val EmberRedText: Color @Composable @ReadOnlyComposable get() = LocalIgnisPalette.current.accentSoft
+val AccentLight: Color @Composable @ReadOnlyComposable get() = LocalIgnisPalette.current.accentLight
 val EmberGlow: Color @Composable @ReadOnlyComposable get() = LocalIgnisPalette.current.glow
 
 /** The primary gradient (2 stops, 3 in BLEND) as a horizontal brush. */
