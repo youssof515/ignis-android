@@ -189,6 +189,18 @@ object WorkoutDraftEdits {
 
     fun skipRest(d: WorkoutDraft) = d.copy(restEndsAtMs = null, restTotalMs = null)
 
+    /** Time left in the rest, or null when there is none or it is over (the bar is hidden). */
+    fun restLeftMs(d: WorkoutDraft, nowMs: Long): Long? = d.restEndsAtMs?.let { it - nowMs }?.takeIf { it > 0 }
+
+    /** "1:24" (whole seconds rounded up, so the last second shows 0:01, never 0:00 while resting). */
+    fun formatRest(leftMs: Long): String {
+        val secs = ((leftMs.coerceAtLeast(0) + 999) / 1000).toInt()
+        return "%d:%02d".format(secs / 60, secs % 60)
+    }
+
+    /** Clears the rest when the countdown that just ended is still the current one (+15 s moves the end). */
+    fun restFinished(d: WorkoutDraft, endedAtMs: Long) = if (d.restEndsAtMs == endedAtMs) skipRest(d) else d
+
     fun addRest(d: WorkoutDraft, seconds: Int, nowMs: Long): WorkoutDraft {
         val end = d.restEndsAtMs ?: return d
         val base = maxOf(end, nowMs)

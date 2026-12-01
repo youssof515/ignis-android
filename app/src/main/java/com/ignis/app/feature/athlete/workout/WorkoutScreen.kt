@@ -37,7 +37,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -244,7 +243,7 @@ private fun ActiveContent(state: WorkoutUiState, vm: WorkoutViewModel, onAddExer
                 OutlineGlassButton("+ Add exercise", onClick = onAddExercise, modifier = Modifier.fillMaxWidth())
             }
         }
-        RestBar(d.restEndsAtMs, d.restTotalMs, vm)
+        RestBar(d.restEndsAtMs, vm)
     }
 }
 
@@ -419,12 +418,14 @@ private fun WeightDialog(current: Double?, onDone: (String) -> Unit, onDismiss: 
     )
 }
 
-/** Rest timer: a small bar at the bottom; vibrates at the end (never in silent mode). */
+/**
+ * Rest countdown: "REST 1:24" + [+15s] + [Skip]. No progress bar, no animation; only [RestCountdownText] reads the
+ * 1-second clock. Time left = end time (stored in the draft) − now, so it survives leaving the screen, locking the
+ * phone and an app kill. At 0: one short vibration (not in silent mode), then the bar hides.
+ */
 @Composable
-private fun RestBar(endsAtMs: Long?, totalMs: Long?, vm: WorkoutViewModel) {
-    if (endsAtMs == null || totalMs == null) return
-    val nowMs by rememberNowMs()
-    val left = endsAtMs - nowMs
+private fun RestBar(endsAtMs: Long?, vm: WorkoutViewModel) {
+    if (endsAtMs == null) return
     val context = LocalContext.current
     LaunchedEffect(endsAtMs) {
         val wait = endsAtMs - System.currentTimeMillis()
@@ -432,25 +433,30 @@ private fun RestBar(endsAtMs: Long?, totalMs: Long?, vm: WorkoutViewModel) {
             delay(wait)
             vibrateIfAllowed(context)
         }
-        vm.onSkipRest()
+        vm.onRestFinished(endsAtMs)
     }
-    if (left <= 0) return
-    Column(Modifier.fillMaxWidth().background(SheetSurface).padding(horizontal = 16.dp, vertical = 8.dp)) {
-        LinearProgressIndicator(
-            progress = { (left.toFloat() / totalMs).coerceIn(0f, 1f) },
-            modifier = Modifier.fillMaxWidth(),
-            color = EmberRed,
-            trackColor = GlassSurface,
-        )
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            val secs = (left / 1000).toInt() + 1
-            Text("Rest %d:%02d".format(secs / 60, secs % 60), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
-            TextButton(onClick = vm::onAddRest, modifier = Modifier.heightIn(min = 48.dp)) { Text("+15 s", color = EmberRedText) }
-            TextButton(onClick = vm::onSkipRest, modifier = Modifier.heightIn(min = 48.dp)) { Text("Skip", color = TextSecondary) }
-        }
+    Row(
+        Modifier.fillMaxWidth().background(SheetSurface).padding(horizontal = 16.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RestCountdownText(endsAtMs, Modifier.weight(1f))
+        TextButton(onClick = vm::onAddRest, modifier = Modifier.heightIn(min = 48.dp)) { Text("+15s", color = EmberRedText) }
+        TextButton(onClick = vm::onSkipRest, modifier = Modifier.heightIn(min = 48.dp)) { Text("Skip", color = TextSecondary) }
     }
 }
 
+/** The only part that recomposes each second. The last 10 s are in the theme accent colour. */
+@Composable
+private fun RestCountdownText(endsAtMs: Long, modifier: Modifier = Modifier) {
+    val now by rememberNowMs()
+    val left = (endsAtMs - now).coerceAtLeast(0)
+    Text(
+        "REST " + com.ignis.app.domain.usecase.WorkoutDraftEdits.formatRest(left),
+        style = MaterialTheme.typography.titleMedium,
+        color = if (left <= 10_000) EmberRed else MaterialTheme.colorScheme.onSurface,
+        modifier = modifier.semantics { contentDescription = "Rest, ${(left + 999) / 1000} seconds left" },
+    )
+}
 /**
  * The time now, ticking once a second ONLY while this screen is at least STARTED (visible): no work, no battery,
  * while the app is in the background. Only the composables that read it recompose (clock, rest bar), not the rows.

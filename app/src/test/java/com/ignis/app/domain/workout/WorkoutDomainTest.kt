@@ -159,6 +159,47 @@ class WorkoutDomainTest {
         assertTrue(d.exercises[1].skipped)
     }
 
+    // ------------------------------------------------ rest countdown
+
+    @Test
+    fun rest_startsOnDone_fromRestSeconds() {
+        val d = WorkoutDraftEdits.logSet(started(), 0, 0, nowMs = 10_000L)
+        assertEquals(100_000L, d.restEndsAtMs) // 10 s + 90 s
+        assertEquals(90_000L, WorkoutDraftEdits.restLeftMs(d, 10_000L))
+        assertEquals("1:24", WorkoutDraftEdits.formatRest(WorkoutDraftEdits.restLeftMs(d, 16_000L)!!))
+        assertEquals("0:01", WorkoutDraftEdits.formatRest(1L)) // never 0:00 while resting
+    }
+
+    @Test
+    fun rest_plus15_andSkip() {
+        val d = WorkoutDraftEdits.logSet(started(), 0, 0, nowMs = 10_000L)
+        assertEquals(115_000L, WorkoutDraftEdits.addRest(d, 15, nowMs = 20_000L).restEndsAtMs)
+        val skipped = WorkoutDraftEdits.skipRest(d)
+        assertNull(skipped.restEndsAtMs)
+        assertNull(WorkoutDraftEdits.restLeftMs(skipped, 20_000L))
+    }
+
+    @Test
+    fun rest_endTime_survivesDraftSaveAndRestore() = runTest {
+        val store = FakeWorkoutDraftStore()
+        val d = WorkoutDraftEdits.logSet(started(), 0, 0, nowMs = 10_000L)
+        store.save(d)
+        val json = Json { encodeDefaults = true }
+        val restored = json.decodeFromString(WorkoutDraft.serializer(), json.encodeToString(WorkoutDraft.serializer(), store.load("u1")!!))
+        assertEquals(100_000L, restored.restEndsAtMs)
+        // after an app kill, the time left is computed from the stored end time, not restarted
+        assertEquals(30_000L, WorkoutDraftEdits.restLeftMs(restored, 70_000L))
+    }
+
+    @Test
+    fun rest_finished_isHidden_butA_newerEndIsKept() {
+        val d = WorkoutDraftEdits.logSet(started(), 0, 0, nowMs = 10_000L)
+        assertNull("over -> hidden", WorkoutDraftEdits.restLeftMs(d, 100_000L))
+        assertNull(WorkoutDraftEdits.restFinished(d, 100_000L).restEndsAtMs)
+        val extended = WorkoutDraftEdits.addRest(d, 15, nowMs = 90_000L)
+        assertEquals("the old countdown ending doesn't clear the +15 s one", extended, WorkoutDraftEdits.restFinished(extended, 100_000L))
+    }
+
     // ------------------------------------------------ empty weight
 
     private fun noHistory() = WorkoutDraftEdits.start("u1", "Push", 1_000L, "a1", programDay, startWeights = emptyMap())

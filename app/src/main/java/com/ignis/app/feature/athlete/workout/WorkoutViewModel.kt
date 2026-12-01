@@ -251,6 +251,7 @@ class WorkoutViewModel @Inject constructor(
     fun onRemoveSet(ex: Int, set: Int) = edit { WorkoutDraftEdits.removeSet(it, ex, set) }
     fun onSkip(ex: Int, skipped: Boolean) = edit { WorkoutDraftEdits.setSkipped(it, ex, skipped) }
     fun onSkipRest() = edit { WorkoutDraftEdits.skipRest(it) }
+    fun onRestFinished(endedAtMs: Long) = edit { WorkoutDraftEdits.restFinished(it, endedAtMs) }
     fun onAddRest() = edit { WorkoutDraftEdits.addRest(it, 15, clock.millis()) }
 
     /** From the exercise picker (pick mode returns a slug). */
