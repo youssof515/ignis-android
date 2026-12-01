@@ -287,51 +287,54 @@ private fun ExerciseBlock(ex: Int, e: DraftExercise, state: WorkoutUiState, vm: 
     }
 }
 
-/** Two lines so it fits at font scale 1.3: [set · weight · reps] and [RPE · Failed · ✓]. */
+/**
+ * One set, three rows, so nothing wraps at font scale 1.3:
+ * [weight stepper · reps stepper] / [set number · RPE 7–10 · ✓] / [Bodyweight (when blank) · Failed · remove ×].
+ */
 @Composable
 private fun SetRow(ex: Int, i: Int, s: DraftSet, canRemove: Boolean, vm: WorkoutViewModel) {
     var typing by remember { mutableStateOf(false) }
     val doneColor = if (s.done) EmberRedText else MaterialTheme.colorScheme.onSurface
+    // A blank weight can't be logged: Done stays disabled until a weight (or Bodyweight) is set.
+    val canLog = s.done || s.weightKg != null
     Column(
         Modifier.fillMaxWidth().background(if (s.done) EmberRed.copy(alpha = 0.10f) else androidx.compose.ui.graphics.Color.Transparent, RoundedCornerShape(12.dp)).padding(4.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("${i + 1}", style = MaterialTheme.typography.titleMedium, color = doneColor, modifier = Modifier.width(24.dp))
             Stepper(
-                value = s.weightKg?.let { "${kg(it)} kg" } ?: "\u2014 kg",
+                number = s.weightKg?.let { kg(it) } ?: "\u2014",
+                unit = "kg",
                 onMinus = { vm.onWeightStep(ex, i, -2.5) },
                 onPlus = { vm.onWeightStep(ex, i, 2.5) },
                 onValueTap = { typing = true },
                 what = "weight, set ${i + 1}",
-                modifier = Modifier.weight(1.2f),
+                modifier = Modifier.weight(1.25f),
             )
             Stepper(
-                value = "${s.reps} reps",
+                number = "${s.reps}",
+                unit = "reps",
                 onMinus = { vm.onRepsStep(ex, i, -1) },
                 onPlus = { vm.onRepsStep(ex, i, 1) },
                 onValueTap = null,
                 what = "reps, set ${i + 1}",
                 modifier = Modifier.weight(1f),
             )
-            if (canRemove) {
-                IconButton(onClick = { vm.onRemoveSet(ex, i) }, modifier = Modifier.size(48.dp)) {
-                    Icon(Icons.Filled.Close, contentDescription = "Remove set ${i + 1}", tint = TextMuted)
-                }
-            }
-        }
-        if (s.weightKg == null && !s.done) {
-            TextButton(onClick = { vm.onBodyweight(ex, i) }, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("Bodyweight (0 kg)", color = EmberRedText)
-            }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("RPE", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+            Text(
+                "${i + 1}",
+                style = MaterialTheme.typography.titleMedium,
+                color = doneColor,
+                modifier = Modifier.width(28.dp).semantics { contentDescription = "Set ${i + 1}" },
+            )
             listOf(7.0, 8.0, 9.0, 10.0).forEach { r ->
-                ChoiceChip(kg(r), selected = s.rpe == r, onClick = { vm.onRpe(ex, i, if (s.rpe == r) null else r) }, modifier = Modifier.weight(1f))
+                ChoiceChip(
+                    kg(r),
+                    selected = s.rpe == r,
+                    onClick = { vm.onRpe(ex, i, if (s.rpe == r) null else r) },
+                    modifier = Modifier.weight(1f).semantics { contentDescription = "RPE ${kg(r)}, set ${i + 1}" },
+                )
             }
-            ChoiceChip(if (s.failed) "Failed" else "Fail?", selected = s.failed, onClick = { vm.onFailedToggle(ex, i, !s.failed) }, modifier = Modifier.weight(1.4f))
-            // A blank weight can't be logged: Done stays disabled until a weight (or Bodyweight) is set.
-            val canLog = s.done || s.weightKg != null
             Box(
                 Modifier
                     .size(48.dp)
@@ -352,29 +355,54 @@ private fun SetRow(ex: Int, i: Int, s: DraftSet, canRemove: Boolean, vm: Workout
                 Icon(Icons.Filled.Check, contentDescription = null, tint = if (s.done) MaterialTheme.colorScheme.onPrimary else if (canLog) TextSecondary else TextMuted.copy(alpha = 0.35f))
             }
         }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (s.weightKg == null && !s.done) {
+                TextButton(onClick = { vm.onBodyweight(ex, i) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text("Bodyweight", color = EmberRedText, maxLines = 1, softWrap = false)
+                }
+            }
+            Spacer(Modifier.weight(1f))
+            TextButton(
+                onClick = { vm.onFailedToggle(ex, i, !s.failed) },
+                modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = if (s.failed) "Set ${i + 1} failed. Tap to clear" else "Mark set ${i + 1} failed" },
+            ) {
+                Text(if (s.failed) "\u2717 Failed" else "Failed?", color = if (s.failed) ErrorRed else TextMuted, maxLines = 1, softWrap = false)
+            }
+            if (canRemove) {
+                IconButton(onClick = { vm.onRemoveSet(ex, i) }, modifier = Modifier.size(48.dp)) {
+                    Icon(Icons.Filled.Close, contentDescription = "Remove set ${i + 1}", tint = TextMuted)
+                }
+            }
+        }
     }
     if (typing) {
         WeightDialog(s.weightKg, onDone = { text -> vm.onWeightTyped(ex, i, text); typing = false }, onDismiss = { typing = false })
     }
 }
-
+/** − value + with 48 dp buttons. The value is the number with its unit under it, so it fits at font scale 1.3. */
 @Composable
-private fun Stepper(value: String, onMinus: () -> Unit, onPlus: () -> Unit, onValueTap: (() -> Unit)?, what: String, modifier: Modifier = Modifier) {
+private fun Stepper(number: String, unit: String, onMinus: () -> Unit, onPlus: () -> Unit, onValueTap: (() -> Unit)?, what: String, modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onMinus, modifier = Modifier.size(48.dp)) { Icon(Icons.Filled.Remove, contentDescription = "Less $what") }
-        Text(
-            value,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            modifier = Modifier
+        IconButton(onClick = onMinus, modifier = Modifier.size(48.dp)) {
+            Icon(Icons.Filled.Remove, contentDescription = "Less $what", tint = MaterialTheme.colorScheme.onSurface)
+        }
+        Column(
+            Modifier
                 .weight(1f)
-                .then(if (onValueTap != null) Modifier.clickable(onClickLabel = "Type $what", role = Role.Button, onClick = onValueTap).heightIn(min = 48.dp).padding(top = 12.dp) else Modifier),
-        )
-        IconButton(onClick = onPlus, modifier = Modifier.size(48.dp)) { Icon(Icons.Filled.Add, contentDescription = "More $what") }
+                .heightIn(min = 48.dp)
+                .then(if (onValueTap != null) Modifier.clickable(onClickLabel = "Type $what", role = Role.Button, onClick = onValueTap) else Modifier)
+                .semantics(mergeDescendants = true) { contentDescription = "$number $unit" },
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text(number, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, softWrap = false)
+            Text(unit, style = MaterialTheme.typography.labelSmall, color = TextSecondary, maxLines = 1, softWrap = false)
+        }
+        IconButton(onClick = onPlus, modifier = Modifier.size(48.dp)) {
+            Icon(Icons.Filled.Add, contentDescription = "More $what", tint = MaterialTheme.colorScheme.onSurface)
+        }
     }
 }
-
 @Composable
 private fun WeightDialog(current: Double?, onDone: (String) -> Unit, onDismiss: () -> Unit) {
     var text by remember { mutableStateOf(current?.let { kg(it) }.orEmpty()) }
