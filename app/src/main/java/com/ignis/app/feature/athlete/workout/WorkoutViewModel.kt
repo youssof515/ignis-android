@@ -32,7 +32,7 @@ import com.ignis.app.domain.usecase.SuggestNextWeightUseCase
 import com.ignis.app.domain.usecase.WorkoutDraftEdits
 import com.ignis.app.domain.usecase.durationMinutes
 import com.ignis.app.domain.model.RestMath
-import com.ignis.app.domain.model.RestStatus
+import com.ignis.app.domain.model.restStatus
 import com.ignis.app.domain.model.restLabel
 import com.ignis.app.domain.model.RestSummary
 import com.ignis.app.domain.model.ProgramGoal
@@ -310,12 +310,11 @@ class WorkoutViewModel @Inject constructor(
             if (top > before) "${e.name}: ${SuggestNextWeightUseCase.kg(top)} kg" else null
         }
         val logged = RestMath.loggedSets(d)
-        val planned = RestMath.planned(d)
         val names = d.exercises.associate { it.exerciseId to it.name }
         val restLines = logged.mapNotNull { s ->
-            restLabel(s.restSeconds, RestStatus.of(s.restSeconds, planned[s.exerciseId]))?.let { "${names[s.exerciseId].orEmpty()} · set ${s.setIndex} · $it" }
+            restLabel(s.restSeconds, s.restStatus)?.let { "${names[s.exerciseId].orEmpty()} · set ${s.setIndex} · $it" }
         }
-        val rest = RestSummary.of(logged, planned)
+        val rest = RestSummary.of(logged)
         return FinishSummary(durationMinutes(d.startedAtMs, clock.millis()), d.doneSets, d.volumeKg, prs, rest.label.takeIf { rest.hasData }, restLines)
     }
 
@@ -354,7 +353,6 @@ class WorkoutViewModel @Inject constructor(
             finishedAt = Instant.ofEpochMilli(d.finishedAtMs ?: nowMs),
             programDayId = d.programDayId,
             sets = RestMath.loggedSets(d),
-            plannedRest = RestMath.planned(d),
         )
         // Uploaded: the server list already has it. Pending: add it to whatever the server had.
         val week = if (pending || server.none { it.startedAt == thisOne.startedAt }) server + thisOne else server

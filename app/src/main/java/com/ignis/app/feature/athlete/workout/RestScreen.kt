@@ -17,7 +17,21 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
+import com.ignis.app.core.designsystem.components.LocalBottomBarHidden
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -72,20 +86,26 @@ fun RestScreen(
 ) {
     val endsAt = draft.restEndsAtMs ?: return
     val total = (draft.restTotalMs ?: 0L).coerceAtLeast(1L)
-    val accent = EmberRed
-    val track = accent.copy(alpha = 0.18f)
+    val accent = EmberRed // the palette accent: Ember #FF3B26 / Violet #B13BFF
     val ex = draft.restAfterExercise ?: 0
     val set = draft.restAfterSet ?: 0
     val exercise = draft.exercises.getOrNull(ex)
     val next = remember(draft) { WorkoutDraftEdits.nextSet(draft, ex, set) }
 
     BackHandler(onBack = onMinimize)
-    // Keep the screen on only while the rest screen is visible.
+    // Keep the screen on, and hide the bottom tab bar, only while the rest screen is visible.
     val view = LocalView.current
+    val barHidden = LocalBottomBarHidden.current
     DisposableEffect(Unit) {
         view.keepScreenOn = true
-        onDispose { view.keepScreenOn = false }
+        barHidden?.value = true
+        onDispose {
+            view.keepScreenOn = false
+            barHidden?.value = false
+        }
     }
+    val context = LocalContext.current
+    val reduceMotion = remember { animationsOff(context) }
 
     val dragged = remember { floatArrayOf(0f) }
     Column(
@@ -93,6 +113,7 @@ fun RestScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .statusBarsPadding()
+            .navigationBarsPadding()
             .pointerInput(Unit) {
                 // Swipe down = minimize to the pill.
                 detectVerticalDragGestures(
@@ -104,40 +125,70 @@ fun RestScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("R E S T", style = MaterialTheme.typography.labelSmall, color = TextSecondary, modifier = Modifier.weight(1f))
+            Text(
+                if (reduceMotion) "REST" else "REST · BREATHE",
+                style = MaterialTheme.typography.labelSmall,
+                letterSpacing = 3.sp,
+                color = TextSecondary,
+                modifier = Modifier.weight(1f),
+            )
             if (exercise != null) {
                 Text("Set ${set + 1} of ${exercise.sets.size} done", style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
             }
         }
         Spacer(Modifier.height(32.dp))
 
-        // Ring: 200 dp, 12 dp stroke, from 12 o'clock, EMPTYING as time passes. Progress is read while drawing.
+        // Breathing circle (~150 dp) inside a thin 3 dp progress ring that EMPTIES clockwise. The circle's scale is applied in
+        // a graphicsLayer lambda (draw phase only: no recomposition, no relayout); the ring is read in the draw phase;
+        // only the countdown text recomposes once a second.
         val announce by remember(endsAt) { derivedStateOf { announcement(endsAt - now.value) } }
+        val breatheIn = remember { mutableStateOf(true) }
         Box(
             Modifier
-                .size(200.dp)
+                .size(210.dp)
                 .semantics {
                     contentDescription = announce
                     liveRegion = LiveRegionMode.Polite
                 },
             contentAlignment = Alignment.Center,
         ) {
-            Canvas(Modifier.size(200.dp)) {
-                val stroke = 12.dp.toPx()
+            val scale = if (reduceMotion) null else rememberInfiniteTransition(label = "breathe").animateFloat(
+                initialValue = BREATHE_MIN,
+                targetValue = BREATHE_MAX,
+                animationSpec = infiniteRepeatable(tween(BREATHE_MS, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+                label = "breatheScale",
+            )
+            if (scale != null) BreatheClock(breatheIn)
+            Box(
+                Modifier
+                    .size(150.dp)
+                    .graphicsLayer {
+                        val s = scale?.value ?: 1f
+                        scaleX = s
+                        scaleY = s
+                    }
+                    .background(accent.copy(alpha = 0.10f), CircleShape)
+                    .border(2.dp, accent.copy(alpha = 0.45f), CircleShape),
+            )
+            Canvas(Modifier.size(210.dp)) {
+                val stroke = 3.dp.toPx()
                 val inset = stroke / 2
                 val arcSize = Size(size.width - stroke, size.height - stroke)
-                drawArc(track, 0f, 360f, useCenter = false, topLeft = Offset(inset, inset), size = arcSize, style = Stroke(stroke))
+                drawArc(accent.copy(alpha = 0.10f), 0f, 360f, useCenter = false, topLeft = Offset(inset, inset), size = arcSize, style = Stroke(stroke))
                 val left = (endsAt - now.value).coerceAtLeast(0L)
                 val fraction = (left.toFloat() / total).coerceIn(0f, 1f)
-                drawArc(accent, -90f, 360f * fraction, useCenter = false, topLeft = Offset(inset, inset), size = arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
+                // From 12 o'clock; the remaining arc shrinks toward 12 o'clock as the time passes (it empties clockwise).
+                drawArc(accent.copy(alpha = 0.40f), -90f + 360f * (1f - fraction), 360f * fraction, useCenter = false, topLeft = Offset(inset, inset), size = arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
             }
+            // Static centre: NOT scaled with the circle.
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clearAndSetSemantics { }) {
                 if (go) {
-                    Text("Go", fontSize = 52.sp, fontWeight = FontWeight.Medium, color = AccentLight)
+                    Text("Go", fontSize = 48.sp, fontWeight = FontWeight.Medium, color = AccentLight)
+                    Text("Ready", fontSize = 13.sp, fontWeight = FontWeight.Light, color = EmberRedText)
                 } else {
                     RestCountdown(endsAt, now)
+                    BreatheLabel(breatheIn, reduceMotion)
                 }
-                Text("of ${WorkoutDraftEdits.formatRest(total)}", style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
             }
         }
         Spacer(Modifier.height(32.dp))
@@ -178,7 +229,7 @@ private fun RestCountdown(endsAt: Long, now: State<Long>) {
     val left = (endsAt - now.value).coerceAtLeast(0L)
     Text(
         WorkoutDraftEdits.formatRest(left),
-        fontSize = 52.sp,
+        fontSize = 48.sp,
         fontWeight = FontWeight.Medium,
         color = if (left <= 10_000) AccentLight else MaterialTheme.colorScheme.onBackground,
     )
@@ -222,3 +273,37 @@ fun announcement(leftMs: Long): String {
     )
     return "Rest, ${parts.joinToString(" ")} left"
 }
+
+private const val BREATHE_MS = 4000
+private const val BREATHE_MIN = 0.82f
+private const val BREATHE_MAX = 1.12f
+
+/** "Breathe in" / "Breathe out" in the muted light accent (small, light weight). Not announced by screen readers. */
+@Composable
+private fun BreatheLabel(breatheIn: State<Boolean>, reduceMotion: Boolean) {
+    Text(
+        if (reduceMotion) "Rest" else if (breatheIn.value) "Breathe in" else "Breathe out",
+        fontSize = 13.sp,
+        fontWeight = FontWeight.Light,
+        color = EmberRedText,
+    )
+}
+
+/** Flips [breatheIn] every 4 s from the same start as the circle's transition, against absolute times (no drift). */
+@Composable
+private fun BreatheClock(breatheIn: androidx.compose.runtime.MutableState<Boolean>) {
+    LaunchedEffect(Unit) {
+        val start = System.nanoTime()
+        var i = 1
+        while (true) {
+            val wait = (start / 1_000_000L + i * BREATHE_MS.toLong()) - System.nanoTime() / 1_000_000L
+            if (wait > 0) delay(wait)
+            breatheIn.value = i % 2 == 0
+            i++
+        }
+    }
+}
+
+/** System "remove animations" / animator duration scale 0: no breathing, a static circle. */
+internal fun animationsOff(context: android.content.Context): Boolean =
+    android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f

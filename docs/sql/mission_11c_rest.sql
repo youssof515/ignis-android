@@ -4,15 +4,18 @@
 -- 1) workout_sets.rest_seconds int null, 0..1800.
 --    = seconds between the previous set's "Done" and this set's "Done" in the same exercise.
 --    null for the first set of an exercise, for a pause over 1800 s, and for sessions saved before this mission.
--- 2) finish_workout(p jsonb): the same function as mission_11b, now reading "rest_seconds" from each set of the
+-- 1b) workout_sets.planned_rest_seconds int null, 0..600: the rest the PROGRAM asked for, SNAPSHOT at workout time, so a
+--    coach editing the program later never changes the meaning of an old session. null for extra exercises.
+-- 2) finish_workout(p jsonb): the same function as mission_11b, now reading "rest_seconds" and "planned_rest_seconds" from each set of the
 --    payload (null / missing -> null, so older app versions keep working). Nothing else changes.
 --
--- Rollback: alter table public.workout_sets drop column rest_seconds;  then re-run mission_11b_workouts.sql
+-- Rollback: alter table public.workout_sets drop column rest_seconds, drop column planned_rest_seconds;  then re-run mission_11b_workouts.sql
 -- (its finish_workout does not know the column).
 -- =====================================================================================
 
 alter table public.workout_sets
-    add column if not exists rest_seconds int null;
+    add column if not exists rest_seconds int null,
+    add column if not exists planned_rest_seconds int null;
 
 -- named check, added only once (a column check from "add column ... check" would be unnamed and not idempotent)
 do $$
@@ -29,10 +32,24 @@ begin
 end
 $$;
 
+do $$
+begin
+    if not exists (
+        select 1 from pg_constraint
+         where conname = 'workout_sets_planned_rest_seconds_check'
+           and conrelid = 'public.workout_sets'::regclass
+    ) then
+        alter table public.workout_sets
+            add constraint workout_sets_planned_rest_seconds_check
+            check (planned_rest_seconds is null or planned_rest_seconds between 0 and 600);
+    end if;
+end
+$$;
+
 -- -------------------------------------------------------------------------------------
 -- finish_workout(p jsonb) -> session id          (mission_11b + rest_seconds)
 --
--- Payload set: { "exercise_id", "set_index", "weight_kg", "reps", "rpe" | null, "failed",
+-- Payload set: { "exercise_id", "set_index", "weight_kg", "reps", "rpe" | null, "failed", "planned_rest_seconds": 90 | null,
 --                "rest_seconds": 95 | null | (missing) }
 -- Errors: 42501 not_allowed: …, 22023 invalid_workout: <field>
 -- -------------------------------------------------------------------------------------
@@ -136,7 +153,7 @@ begin
         end if;
 
         -- table checks validate the ranges; a bad value aborts the whole transaction
-        insert into public.workout_sets (session_id, exercise_id, set_index, weight_kg, reps, rpe, failed, rest_seconds)
+        insert into public.workout_sets (session_id, exercise_id, set_index, weight_kg, reps, rpe, failed, rest_seconds, planned_rest_seconds)
         values (
             v_id,
             v_exercise,
@@ -145,7 +162,8 @@ begin
             (v_set ->> 'reps')::int,
             nullif(v_set ->> 'rpe', '')::numeric,
             coalesce((v_set ->> 'failed')::boolean, false),
-            nullif(v_set ->> 'rest_seconds', '')::int      -- null / missing / JSON null -> null (older apps)
+            nullif(v_set ->> 'rest_seconds', '')::int,            -- null / missing / JSON null -> null (older apps)
+            nullif(v_set ->> 'planned_rest_seconds', '')::int   -- the program's rest at workout time (snapshot)
         );
     end loop;
 
@@ -159,5 +177,5 @@ grant execute on function public.finish_workout(jsonb) to authenticated;
 
 -- Checks to run after:
 --   select column_name, data_type, is_nullable from information_schema.columns
---    where table_schema='public' and table_name='workout_sets' and column_name='rest_seconds';
---   select conname from pg_constraint where conname='workout_sets_rest_seconds_check';
+--    where table_schema='public' and table_name='workout_sets' and column_name in ('rest_seconds','planned_rest_seconds');
+--   select conname from pg_constraint where conname in ('workout_sets_rest_seconds_check','workout_sets_planned_rest_seconds_check');

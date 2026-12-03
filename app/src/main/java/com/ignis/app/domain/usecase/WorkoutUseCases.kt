@@ -105,11 +105,11 @@ object WorkoutDraftEdits {
         programDayId = day?.id,
         exercises = day?.exercises.orEmpty().map { pe ->
             // No history -> blank weight (the athlete types it, or picks Bodyweight); never a silent 0 kg.
-            draftExercise(pe.exercise, pe.sets, pe.repsMin, pe.repsMax, pe.restSeconds, startWeights[pe.exercise.id])
+            draftExercise(pe.exercise, pe.sets, pe.repsMin, pe.repsMax, pe.restSeconds, startWeights[pe.exercise.id], fromProgram = true)
         },
     )
 
-    fun draftExercise(e: Exercise, sets: Int, repsMin: Int, repsMax: Int, restSeconds: Int, weight: Double?) = DraftExercise(
+    fun draftExercise(e: Exercise, sets: Int, repsMin: Int, repsMax: Int, restSeconds: Int, weight: Double?, fromProgram: Boolean = true) = DraftExercise(
         exerciseId = e.id,
         slug = e.slug,
         name = e.name,
@@ -117,6 +117,7 @@ object WorkoutDraftEdits {
         repsMin = repsMin,
         repsMax = repsMax,
         restSeconds = restSeconds,
+        fromProgram = fromProgram,
         sets = List(sets.coerceIn(1, 20)) { DraftSet(weightKg = weight, reps = repsMax) },
     )
 
@@ -187,7 +188,7 @@ object WorkoutDraftEdits {
     }
 
     fun addExercise(d: WorkoutDraft, e: Exercise, weight: Double? = null) =
-        d.copy(exercises = d.exercises + draftExercise(e, sets = 3, repsMin = 8, repsMax = 12, restSeconds = 90, weight = weight))
+        d.copy(exercises = d.exercises + draftExercise(e, sets = 3, repsMin = 8, repsMax = 12, restSeconds = 90, weight = weight, fromProgram = false))
 
     fun setSkipped(d: WorkoutDraft, ex: Int, skipped: Boolean) = d.editExercise(ex) { it.copy(skipped = skipped) }
 

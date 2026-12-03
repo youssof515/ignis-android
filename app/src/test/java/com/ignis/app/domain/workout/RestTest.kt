@@ -8,6 +8,8 @@ import com.ignis.app.domain.model.RestMath
 import com.ignis.app.domain.model.RestStatus
 import com.ignis.app.domain.model.RestSummary
 import com.ignis.app.domain.model.WorkoutDraft
+import com.ignis.app.domain.model.WorkoutSession
+import com.ignis.app.domain.model.restStatus
 import com.ignis.app.domain.model.restLabel
 import com.ignis.app.domain.usecase.WorkoutDraftEdits
 import kotlinx.serialization.json.JsonNull
@@ -84,12 +86,12 @@ class RestTest {
     @Test
     fun summary_average_planned_andShortCount() {
         val sets = listOf(
-            LoggedSet("a", 1, 20.0, 10, null, false, null),
-            LoggedSet("a", 2, 20.0, 10, null, false, 60),  // short (of 90)
-            LoggedSet("a", 3, 20.0, 10, null, false, 84),  // ok
-            LoggedSet("a", 4, 20.0, 10, null, false, 60),  // short
+            LoggedSet("a", 1, 20.0, 10, null, false, null, 90),
+            LoggedSet("a", 2, 20.0, 10, null, false, 60, 90),  // short (of 90)
+            LoggedSet("a", 3, 20.0, 10, null, false, 84, 90),  // ok
+            LoggedSet("a", 4, 20.0, 10, null, false, 60, 90),  // short
         )
-        val s = RestSummary.of(sets, mapOf("a" to 90))
+        val s = RestSummary.of(sets)
         assertEquals(68, s.avgActualSeconds) // (60+84+60)/3
         assertEquals(90, s.avgPlannedSeconds)
         assertEquals(2, s.shortCount)
@@ -98,9 +100,9 @@ class RestTest {
 
     @Test
     fun summary_withoutRest_orPlan() {
-        val none = RestSummary.of(listOf(LoggedSet("a", 1, 20.0, 10, null, false, null)), mapOf("a" to 90))
+        val none = RestSummary.of(listOf(LoggedSet("a", 1, 20.0, 10, null, false, null, 90)))
         assertTrue(!none.hasData)
-        val noPlan = RestSummary.of(listOf(LoggedSet("x", 2, 20.0, 10, null, false, 70)), emptyMap())
+        val noPlan = RestSummary.of(listOf(LoggedSet("x", 2, 20.0, 10, null, false, 70, null)))
         assertEquals("Avg rest 1:10 · 0 short", noPlan.label)
     }
 
@@ -121,5 +123,34 @@ class RestTest {
         assertTrue(first["rest_seconds"] is JsonNull)
         assertEquals(95, second["rest_seconds"]!!.jsonPrimitive.int)
         assertEquals(2, second["set_index"]!!.jsonPrimitive.int)
+    }
+
+    @Test
+    fun plannedRest_isSnapshotPerSet_programEditsLaterDoNotChangeStatuses() {
+        // Done against a plan of 90 s: 60 s is SHORT, 95 s is OK.
+        val sets = RestMath.loggedSets(ex("a", 90, 0L, 60_000L, 155_000L))
+        assertEquals(listOf<Int?>(90, 90, 90), sets.map { it.plannedRestSeconds })
+        assertEquals(listOf(RestStatus.UNKNOWN, RestStatus.SHORT, RestStatus.OK), sets.map { it.restStatus })
+        val session = WorkoutSession("s", "u", "t", java.time.Instant.EPOCH, java.time.Instant.EPOCH, null, sets)
+        val before = session.restSummary
+
+        // The coach later changes the program to 30 s. A new workout gets 30; the saved one is untouched.
+        val edited = RestMath.loggedSets(ex("a", 30, 0L, 60_000L))
+        assertEquals(30, edited[1].plannedRestSeconds)
+        assertEquals(RestStatus.LONG, edited[1].restStatus)
+        assertEquals(before, session.restSummary)
+        assertEquals(listOf(RestStatus.UNKNOWN, RestStatus.SHORT, RestStatus.OK), session.sets.map { it.restStatus })
+    }
+
+    @Test
+    fun extraExercises_haveNoPlannedRest_andPayloadCarriesTheSnapshot() {
+        val extra = ex("x", 90, 0L, 60_000L).copy(fromProgram = false)
+        val sets = RestMath.loggedSets(extra)
+        assertNull(sets[1].plannedRestSeconds)
+        assertEquals(RestStatus.UNKNOWN, sets[1].restStatus)
+        assertTrue(setPayload(sets[1])["planned_rest_seconds"] is JsonNull)
+
+        val planned = RestMath.loggedSets(ex("a", 120, 0L, 60_000L))
+        assertEquals(120, setPayload(planned[1])["planned_rest_seconds"]!!.jsonPrimitive.int)
     }
 }

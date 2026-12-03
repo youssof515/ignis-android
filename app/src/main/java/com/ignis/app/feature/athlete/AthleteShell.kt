@@ -88,6 +88,8 @@ fun AthleteShellScreen(
         athleteTabs.indexOfFirst { destination?.hasRoute(it.route::class) == true }.coerceAtLeast(0)
     }
 
+    val barHidden = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.runtime.CompositionLocalProvider(com.ignis.app.core.designsystem.components.LocalBottomBarHidden provides barHidden) {
     Column(Modifier.fillMaxSize()) {
         NavHost(
             navController = navController,
@@ -144,10 +146,13 @@ fun AthleteShellScreen(
             composable<Settings> { SettingsRoute(onBack = { navController.popBackStack() }, onOpenCredits = { navController.navigate(Credits) }) }
             composable<Credits> { CreditsRoute(onBack = { navController.popBackStack() }) }
         }
-        IgnisBottomBar(
-            items = athleteTabs.map { it.item },
-            selectedIndex = selectedIndex,
-            onSelect = { navController.navigateToTab(athleteTabs[it].route, AthleteToday) },
-        )
+        if (!barHidden.value) {
+            IgnisBottomBar(
+                items = athleteTabs.map { it.item },
+                selectedIndex = selectedIndex,
+                onSelect = { navController.navigateToTab(athleteTabs[it].route, AthleteToday) },
+            )
+        }
+    }
     }
 }

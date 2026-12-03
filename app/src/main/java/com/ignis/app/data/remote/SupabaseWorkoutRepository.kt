@@ -68,11 +68,12 @@ private data class SetDto(
     val rpe: Double? = null,
     val failed: Boolean = false,
     @SerialName("rest_seconds") val restSeconds: Int? = null,
+    @SerialName("planned_rest_seconds") val plannedRestSeconds: Int? = null,
 )
 
 private const val SESSION_COLUMNS = "id, athlete_id, program_day_id, started_at, finished_at, " +
-    "program_days(title, day_index, program_exercises(exercise_id, rest_seconds)), " +
-    "workout_sets(exercise_id, set_index, weight_kg, reps, rpe, failed, rest_seconds)"
+    "program_days(title, day_index), " +
+    "workout_sets(exercise_id, set_index, weight_kg, reps, rpe, failed, rest_seconds, planned_rest_seconds)"
 
 /** One set of the finish_workout payload. rest_seconds is null for the first set / long pauses (older servers ignore it). */
 internal fun setPayload(s: LoggedSet): JsonObject = buildJsonObject {
@@ -83,6 +84,7 @@ internal fun setPayload(s: LoggedSet): JsonObject = buildJsonObject {
     if (s.rpe != null) put("rpe", s.rpe) else put("rpe", JsonNull)
     put("failed", s.failed)
     if (s.restSeconds != null) put("rest_seconds", s.restSeconds) else put("rest_seconds", JsonNull)
+    if (s.plannedRestSeconds != null) put("planned_rest_seconds", s.plannedRestSeconds) else put("planned_rest_seconds", JsonNull)
 }
 
 /**
@@ -176,10 +178,9 @@ class SupabaseWorkoutRepository @Inject constructor(
         finishedAt = Instant.parse(finishedAt),
         programDayId = programDayId,
         sets = sets.sortedWith(compareBy({ it.exerciseId }, { it.setIndex })).map { it.toDomain() },
-        plannedRest = day?.exercises.orEmpty().filter { it.restSeconds > 0 }.associate { it.exerciseId to it.restSeconds },
     )
 
-    private fun SetDto.toDomain() = LoggedSet(exerciseId, setIndex, weightKg, reps, rpe, failed, restSeconds)
+    private fun SetDto.toDomain() = LoggedSet(exerciseId, setIndex, weightKg, reps, rpe, failed, restSeconds, plannedRestSeconds)
 
     private suspend fun <T> net(block: suspend () -> T): T =
         retryOnNetwork(isRetryable = { it.isNetworkError() || it.isTransport() }, block = block)

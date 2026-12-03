@@ -37,7 +37,7 @@ import com.ignis.app.core.designsystem.components.GlassCard
 import com.ignis.app.core.designsystem.components.ListCard
 import com.ignis.app.core.designsystem.components.OutlineGlassButton
 import com.ignis.app.data.exercise.ExerciseRepository
-import com.ignis.app.domain.model.RestStatus
+import com.ignis.app.domain.model.restStatus
 import com.ignis.app.domain.model.WorkoutSession
 import com.ignis.app.domain.model.restLabel
 import com.ignis.app.domain.usecase.DeleteWorkoutUseCase
@@ -273,7 +273,7 @@ fun WorkoutDetailRoute(onBack: () -> Unit, viewModel: WorkoutDetailViewModel = h
                         byExercise.getValue(id).forEach { set ->
                             val rpe = set.rpe?.let { " · RPE ${SuggestNextWeightUseCase.kg(it)}" }.orEmpty()
                             val failed = if (set.failed) " · failed" else ""
-                            val rest = restLabel(set.restSeconds, RestStatus.of(set.restSeconds, s.plannedRest[id]))?.let { "  ·  $it" }.orEmpty()
+                            val rest = restLabel(set.restSeconds, set.restStatus)?.let { "  ·  $it" }.orEmpty()
                             Text(
                                 "${set.setIndex}.  ${SuggestNextWeightUseCase.kg(set.weightKg)} kg × ${set.reps}$rpe$failed$rest",
                                 style = MaterialTheme.typography.bodyLarge,

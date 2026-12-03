@@ -49,14 +49,13 @@ object RestMath {
                 rpe = s.rpe,
                 failed = s.failed,
                 restSeconds = if (i == 0) null else between(done[i - 1].doneAtMs, s.doneAtMs),
+                plannedRestSeconds = if (e.fromProgram) e.restSeconds.coerceIn(0, 600) else null,
             )
         }
     }
 
     fun loggedSets(d: WorkoutDraft): List<LoggedSet> = d.exercises.filterNot { it.skipped }.flatMap { loggedSets(it) }
 
-    /** Planned rest per exercise of a draft. */
-    fun planned(d: WorkoutDraft): Map<String, Int> = d.exercises.associate { it.exerciseId to it.restSeconds }
 }
 
 /** "Avg rest 1:12 (planned 1:30) · 3 short". Averages cover the sets that have a recorded rest. */
@@ -73,13 +72,13 @@ data class RestSummary(val avgActualSeconds: Int?, val avgPlannedSeconds: Int?, 
     companion object {
         fun format(seconds: Int) = "%d:%02d".format(seconds / 60, seconds % 60)
 
-        /** [planned] = planned rest by exercise id (missing = no plan). */
-        fun of(sets: List<LoggedSet>, planned: Map<String, Int>): RestSummary {
+        /** Each set carries the planned rest it was done against (a snapshot, never the current program). */
+        fun of(sets: List<LoggedSet>): RestSummary {
             val withRest = sets.filter { it.restSeconds != null }
             val avg = withRest.takeIf { it.isNotEmpty() }?.let { Math.round(it.sumOf { s -> s.restSeconds!! }.toDouble() / it.size).toInt() }
-            val plans = withRest.mapNotNull { planned[it.exerciseId]?.takeIf { p -> p > 0 } }
+            val plans = withRest.mapNotNull { it.plannedRestSeconds?.takeIf { p -> p > 0 } }
             val avgPlanned = plans.takeIf { it.isNotEmpty() }?.let { Math.round(it.sum().toDouble() / it.size).toInt() }
-            val short = sets.count { RestStatus.of(it.restSeconds, planned[it.exerciseId]) == RestStatus.SHORT }
+            val short = sets.count { it.restStatus == RestStatus.SHORT }
             return RestSummary(avg, avgPlanned, short)
         }
     }
@@ -96,3 +95,6 @@ fun restLabel(restSeconds: Int?, status: RestStatus): String? {
     }
     return "rest ${RestSummary.format(restSeconds)}$tag"
 }
+
+/** The status of one saved set, from ITS OWN planned rest. */
+val LoggedSet.restStatus: RestStatus get() = RestStatus.of(restSeconds, plannedRestSeconds)

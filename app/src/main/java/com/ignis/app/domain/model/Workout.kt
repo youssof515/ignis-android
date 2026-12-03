@@ -33,6 +33,8 @@ data class DraftExercise(
     val restSeconds: Int,
     val sets: List<DraftSet>,
     val skipped: Boolean = false,
+    /** From the program day (true) or added by the athlete (false): extra exercises have no planned rest. */
+    val fromProgram: Boolean = true,
 ) {
     /** "3 × 8–12 · 90 s" */
     val target: String
@@ -80,6 +82,8 @@ data class LoggedSet(
     val failed: Boolean,
     /** Actual rest before this set in seconds; null for the first set, a pause over 30 min, or older sessions. */
     val restSeconds: Int? = null,
+    /** The rest the program asked for when this workout was done, SAVED with the set: later program edits never change it. */
+    val plannedRestSeconds: Int? = null,
 )
 
 data class WorkoutSession(
@@ -90,10 +94,8 @@ data class WorkoutSession(
     val finishedAt: Instant,
     val programDayId: String?,
     val sets: List<LoggedSet>,
-    /** Planned rest by exercise id, from the program day (missing for extra exercises). */
-    val plannedRest: Map<String, Int> = emptyMap(),
 ) {
-    val restSummary: RestSummary get() = RestSummary.of(sets, plannedRest)
+    val restSummary: RestSummary get() = RestSummary.of(sets)
     val durationMinutes: Int get() = ((finishedAt.toEpochMilli() - startedAt.toEpochMilli()) / 60_000).toInt()
     val setCount: Int get() = sets.size
 }
