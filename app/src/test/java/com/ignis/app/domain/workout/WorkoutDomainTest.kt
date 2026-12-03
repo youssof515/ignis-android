@@ -133,6 +133,7 @@ class WorkoutDomainTest {
         var d = started()
         d = WorkoutDraftEdits.editSet(d, 0, 0, weightKg = 62.5, reps = 10, rpe = 8.0)
         d = WorkoutDraftEdits.logSet(d, 0, 0, nowMs = 5_000L)
+        d = WorkoutDraftEdits.startRest(d, 5_000L)
         val sets = d.exercises[0].sets
         assertTrue(sets[0].done)
         assertEquals(62.5, sets[1].weightKg!!, 1e-9)
@@ -163,7 +164,7 @@ class WorkoutDomainTest {
 
     @Test
     fun rest_startsOnDone_fromRestSeconds() {
-        val d = WorkoutDraftEdits.logSet(started(), 0, 0, nowMs = 10_000L)
+        val d = WorkoutDraftEdits.startRest(WorkoutDraftEdits.logSet(started(), 0, 0, nowMs = 10_000L), 10_000L)
         assertEquals(100_000L, d.restEndsAtMs) // 10 s + 90 s
         assertEquals(90_000L, WorkoutDraftEdits.restLeftMs(d, 10_000L))
         assertEquals("1:24", WorkoutDraftEdits.formatRest(WorkoutDraftEdits.restLeftMs(d, 16_000L)!!))
@@ -172,7 +173,7 @@ class WorkoutDomainTest {
 
     @Test
     fun rest_plus15_andSkip() {
-        val d = WorkoutDraftEdits.logSet(started(), 0, 0, nowMs = 10_000L)
+        val d = WorkoutDraftEdits.startRest(WorkoutDraftEdits.logSet(started(), 0, 0, nowMs = 10_000L), 10_000L)
         assertEquals(115_000L, WorkoutDraftEdits.addRest(d, 15, nowMs = 20_000L).restEndsAtMs)
         val skipped = WorkoutDraftEdits.skipRest(d)
         assertNull(skipped.restEndsAtMs)
@@ -182,7 +183,7 @@ class WorkoutDomainTest {
     @Test
     fun rest_endTime_survivesDraftSaveAndRestore() = runTest {
         val store = FakeWorkoutDraftStore()
-        val d = WorkoutDraftEdits.logSet(started(), 0, 0, nowMs = 10_000L)
+        val d = WorkoutDraftEdits.startRest(WorkoutDraftEdits.logSet(started(), 0, 0, nowMs = 10_000L), 10_000L)
         store.save(d)
         val json = Json { encodeDefaults = true }
         val restored = json.decodeFromString(WorkoutDraft.serializer(), json.encodeToString(WorkoutDraft.serializer(), store.load("u1")!!))
@@ -193,7 +194,7 @@ class WorkoutDomainTest {
 
     @Test
     fun rest_finished_isHidden_butA_newerEndIsKept() {
-        val d = WorkoutDraftEdits.logSet(started(), 0, 0, nowMs = 10_000L)
+        val d = WorkoutDraftEdits.startRest(WorkoutDraftEdits.logSet(started(), 0, 0, nowMs = 10_000L), 10_000L)
         assertNull("over -> hidden", WorkoutDraftEdits.restLeftMs(d, 100_000L))
         assertNull(WorkoutDraftEdits.restFinished(d, 100_000L).restEndsAtMs)
         val extended = WorkoutDraftEdits.addRest(d, 15, nowMs = 90_000L)
@@ -202,7 +203,7 @@ class WorkoutDomainTest {
 
     @Test
     fun rest_minus15_neverBelowZero() {
-        val d = WorkoutDraftEdits.logSet(started(), 0, 0, nowMs = 10_000L) // ends at 100 s
+        val d = WorkoutDraftEdits.startRest(WorkoutDraftEdits.logSet(started(), 0, 0, nowMs = 10_000L), 10_000L) // ends at 100 s
         assertEquals(85_000L, WorkoutDraftEdits.addRest(d, -15, nowMs = 20_000L).restEndsAtMs)
         val clamped = WorkoutDraftEdits.addRest(d, -15, nowMs = 95_000L)
         assertEquals("time left stops at 0", 95_000L, clamped.restEndsAtMs)
@@ -211,7 +212,7 @@ class WorkoutDomainTest {
 
     @Test
     fun rest_remembersTheSet_andMinimizeReopen() {
-        val d = WorkoutDraftEdits.logSet(started(), 0, 1, nowMs = 10_000L)
+        val d = WorkoutDraftEdits.startRest(WorkoutDraftEdits.logSet(started(), 0, 1, nowMs = 10_000L), 10_000L)
         assertEquals(0, d.restAfterExercise)
         assertEquals(1, d.restAfterSet)
         val min = WorkoutDraftEdits.minimizeRest(d)
@@ -225,7 +226,7 @@ class WorkoutDomainTest {
 
     @Test
     fun rest_minimizedState_survivesRestore() {
-        val d = WorkoutDraftEdits.minimizeRest(WorkoutDraftEdits.logSet(started(), 0, 0, nowMs = 10_000L))
+        val d = WorkoutDraftEdits.minimizeRest(WorkoutDraftEdits.startRest(WorkoutDraftEdits.logSet(started(), 0, 0, nowMs = 10_000L), 10_000L))
         val json = Json { encodeDefaults = true }
         val back = json.decodeFromString(WorkoutDraft.serializer(), json.encodeToString(WorkoutDraft.serializer(), d))
         assertTrue(back.restMinimized)

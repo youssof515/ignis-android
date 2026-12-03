@@ -264,6 +264,7 @@ class WorkoutViewModel @Inject constructor(
     fun onAddSet(ex: Int) = edit { WorkoutDraftEdits.addSet(it, ex) }
     fun onRemoveSet(ex: Int, set: Int) = edit { WorkoutDraftEdits.removeSet(it, ex, set) }
     fun onSkip(ex: Int, skipped: Boolean) = edit { WorkoutDraftEdits.setSkipped(it, ex, skipped) }
+    fun onStartRest() = edit { WorkoutDraftEdits.startRest(it, clock.millis()) }
     fun onSkipRest() = edit { WorkoutDraftEdits.skipRest(it) }
     /** The countdown reached 0: close the rest and scroll the workout to the next set. */
     fun onRestFinished(endedAtMs: Long) {

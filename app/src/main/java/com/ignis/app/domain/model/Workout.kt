@@ -59,6 +59,9 @@ data class WorkoutDraft(
     val restAfterSet: Int? = null,
     /** The rest screen was minimized to the "REST 1:12" pill (Back / swipe down). */
     val restMinimized: Boolean = false,
+    /** The "Start rest" button is shown after this set (exercise index, set index); the timer has NOT started. */
+    val restOfferExercise: Int? = null,
+    val restOfferSet: Int? = null,
     /** Finished on the phone but not on the server yet ("Saved on phone · will upload"). */
     val finishedAtMs: Long? = null,
     val notes: String = "",

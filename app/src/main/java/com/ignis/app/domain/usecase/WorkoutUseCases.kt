@@ -122,7 +122,8 @@ object WorkoutDraftEdits {
     )
 
     private fun WorkoutDraft.editExercise(ex: Int, block: (DraftExercise) -> DraftExercise) =
-        copy(exercises = exercises.mapIndexed { i, e -> if (i == ex) block(e) else e })
+        // any edit hides the "Start rest" button (logSet puts it back right after)
+        copy(exercises = exercises.mapIndexed { i, e -> if (i == ex) block(e) else e }, restOfferExercise = null, restOfferSet = null)
 
     private fun DraftExercise.editSet(set: Int, block: (DraftSet) -> DraftSet) =
         copy(sets = sets.mapIndexed { i, s -> if (i == set) block(s) else s })
@@ -156,7 +157,7 @@ object WorkoutDraftEdits {
 
     fun canLog(d: WorkoutDraft, ex: Int, set: Int): Boolean = d.exercises.getOrNull(ex)?.sets?.getOrNull(set)?.weightKg != null
 
-    /** ✓ Done: the set is logged, the next not-done set gets the same values, and the rest timer starts. A blank weight is refused. */
+    /** ✓ Done: the set is logged, the next not-done set gets the same values. The timer does NOT start: [startRest] does, from the "Start rest" button (offered when the exercise has a planned rest and another set follows). A blank weight is refused. */
     fun logSet(d: WorkoutDraft, ex: Int, set: Int, nowMs: Long): WorkoutDraft {
         if (!canLog(d, ex, set)) return d
         val logged = d.editExercise(ex) { e ->
@@ -170,12 +171,22 @@ object WorkoutDraftEdits {
             })
         }
         val rest = d.exercises.getOrNull(ex)?.restSeconds ?: 0
-        return if (rest > 0) {
-            logged.copy(restEndsAtMs = nowMs + rest * 1000L, restTotalMs = rest * 1000L, restAfterExercise = ex, restAfterSet = set, restMinimized = false)
-        } else {
-            logged
-        }
+        val cleared = skipRest(logged) // a new Done ends any earlier rest
+        return if (rest > 0 && nextSet(cleared, ex, set) != null) cleared.copy(restOfferExercise = ex, restOfferSet = set) else cleared
     }
+
+    /** The "Start rest · 1:30" button: the countdown starts NOW, from the planned rest of the set that was just done. */
+    fun startRest(d: WorkoutDraft, nowMs: Long): WorkoutDraft {
+        val ex = d.restOfferExercise ?: return d
+        val set = d.restOfferSet ?: return d
+        val rest = d.exercises.getOrNull(ex)?.restSeconds ?: return d
+        if (rest <= 0) return d
+        return d.copy(restEndsAtMs = nowMs + rest * 1000L, restTotalMs = rest * 1000L, restAfterExercise = ex, restAfterSet = set, restMinimized = false, restOfferExercise = null, restOfferSet = null)
+    }
+
+    /** Seconds on the button, or null when no rest is offered. */
+    fun offeredRestSeconds(d: WorkoutDraft): Int? =
+        if (d.restEndsAtMs != null) null else d.restOfferExercise?.let { d.exercises.getOrNull(it)?.restSeconds }?.takeIf { it > 0 }
 
     fun undoSet(d: WorkoutDraft, ex: Int, set: Int) = d.editExercise(ex) { e -> e.editSet(set) { it.copy(done = false, doneAtMs = null) } }
 
@@ -192,7 +203,7 @@ object WorkoutDraftEdits {
 
     fun setSkipped(d: WorkoutDraft, ex: Int, skipped: Boolean) = d.editExercise(ex) { it.copy(skipped = skipped) }
 
-    fun skipRest(d: WorkoutDraft) = d.copy(restEndsAtMs = null, restTotalMs = null, restAfterExercise = null, restAfterSet = null, restMinimized = false)
+    fun skipRest(d: WorkoutDraft) = d.copy(restEndsAtMs = null, restTotalMs = null, restAfterExercise = null, restAfterSet = null, restMinimized = false, restOfferExercise = null, restOfferSet = null)
 
     /** Time left in the rest, or null when there is none or it is over (the bar is hidden). */
     fun restLeftMs(d: WorkoutDraft, nowMs: Long): Long? = d.restEndsAtMs?.let { it - nowMs }?.takeIf { it > 0 }

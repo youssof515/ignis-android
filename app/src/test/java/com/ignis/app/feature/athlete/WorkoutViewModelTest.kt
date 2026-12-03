@@ -145,6 +145,7 @@ class WorkoutViewModelTest {
         val vm = started()
         vm.onDone(0, 2) // the last set of the only exercise: next is none
         vm.onDone(0, 0)
+        vm.onStartRest()
         val end = vm.uiState.value.draft!!.restEndsAtMs!!
         vm.onRestFinished(end - 1) // an older countdown ending does nothing
         assertNotNull(vm.uiState.value.draft!!.restEndsAtMs)
@@ -159,6 +160,7 @@ class WorkoutViewModelTest {
     fun rest_minimize_reopen_plusMinus_skip() {
         val vm = started()
         vm.onDone(0, 0)
+        vm.onStartRest()
         val end = vm.uiState.value.draft!!.restEndsAtMs!!
         vm.onMinimizeRest()
         assertTrue(vm.uiState.value.draft!!.restMinimized)
@@ -188,7 +190,7 @@ class WorkoutViewModelTest {
         assertTrue(sets[0].done)
         assertEquals(65.0, sets[1].weightKg!!, 1e-9)
         assertEquals(10, sets[1].reps)
-        assertNotNull(vm.uiState.value.draft!!.restEndsAtMs)
+        assertNull("no rest screen opens by itself", vm.uiState.value.draft!!.restEndsAtMs)
 
         vm.onFailedToggle(0, 1, true)
         vm.onRemoveSet(0, 2)

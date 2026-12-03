@@ -37,6 +37,7 @@ fun GlowButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     loading: Boolean = false,
+    leadingIcon: androidx.compose.ui.graphics.vector.ImageVector? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     Box(
@@ -69,6 +70,9 @@ fun GlowButton(
                     color = MaterialTheme.colorScheme.onPrimary,
                     strokeWidth = 2.dp,
                 )
+            }
+            if (leadingIcon != null) {
+                androidx.compose.material3.Icon(leadingIcon, contentDescription = null, modifier = Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onPrimary)
             }
             Text(
                 text = text.uppercase(),

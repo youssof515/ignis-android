@@ -39,3 +39,5 @@
 - **Bottom bar hides on the rest screen only in the athlete shell**; the coach shell has no workout, so nothing to do there.
 - **Weekly target estimates / program create idempotency** (from Mission 10) still open.
 - **Silent-mode vibration** is guarded in code (`RINGER_MODE_SILENT` → no vibration) but not device-tested.
+- **Settings toggle "Auto-start rest timer"** (default off). Since the Start rest button change the timer never starts by itself;
+  the toggle would bring the old behaviour back for athletes who want it. Later, not now.

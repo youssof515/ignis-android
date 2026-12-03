@@ -154,3 +154,61 @@ class RestTest {
         assertEquals(120, setPayload(planned[1])["planned_rest_seconds"]!!.jsonPrimitive.int)
     }
 }
+
+class StartRestButtonTest {
+    private val ex = DraftExercise(
+        exerciseId = "a", slug = "a", name = "a", group = "upper", repsMin = 8, repsMax = 12, restSeconds = 90,
+        sets = List(3) { DraftSet(weightKg = 20.0, reps = 10) },
+    )
+    private val start = WorkoutDraft("c", "u", "t", 0L, exercises = listOf(ex))
+
+    @Test
+    fun done_offersTheButton_andNoRestOpens() {
+        val d = WorkoutDraftEdits.logSet(start, 0, 0, 5_000L)
+        assertNull(d.restEndsAtMs)
+        assertEquals(90, WorkoutDraftEdits.offeredRestSeconds(d))
+    }
+
+    @Test
+    fun tap_startsTheCountdownAtTheTap_fromThePlannedRest() {
+        val d = WorkoutDraftEdits.startRest(WorkoutDraftEdits.logSet(start, 0, 0, 5_000L), nowMs = 20_000L)
+        assertEquals(110_000L, d.restEndsAtMs) // tap time + 90 s, not Done time + 90 s
+        assertEquals(90_000L, WorkoutDraftEdits.restLeftMs(d, 20_000L))
+        assertNull("the button is gone while the timer runs", WorkoutDraftEdits.offeredRestSeconds(d))
+    }
+
+    @Test
+    fun editingASet_orAnotherDone_hidesTheButton() {
+        val done = WorkoutDraftEdits.logSet(start, 0, 0, 5_000L)
+        assertNull(WorkoutDraftEdits.offeredRestSeconds(WorkoutDraftEdits.stepWeight(done, 0, 1, 2.5)))
+        assertNull(WorkoutDraftEdits.offeredRestSeconds(WorkoutDraftEdits.editSet(done, 0, 1, reps = 9)))
+        assertNull(WorkoutDraftEdits.offeredRestSeconds(WorkoutDraftEdits.undoSet(done, 0, 0)))
+        // a second Done moves the offer to that set; the last set has none
+        val second = WorkoutDraftEdits.logSet(done, 0, 1, 50_000L)
+        assertEquals(1, second.restOfferSet)
+        assertNull(WorkoutDraftEdits.offeredRestSeconds(WorkoutDraftEdits.logSet(second, 0, 2, 90_000L)))
+    }
+
+    @Test
+    fun noPlannedRest_noButton() {
+        val d = WorkoutDraftEdits.logSet(start.copy(exercises = listOf(ex.copy(restSeconds = 0))), 0, 0, 5_000L)
+        assertNull(WorkoutDraftEdits.offeredRestSeconds(d))
+    }
+
+    @Test
+    fun restSeconds_isStillRecorded_withoutEverUsingTheTimer() {
+        var d = WorkoutDraftEdits.logSet(start, 0, 0, 0L)
+        d = WorkoutDraftEdits.logSet(d, 0, 1, 70_000L)
+        d = WorkoutDraftEdits.logSet(d, 0, 2, 200_000L)
+        assertNull(d.restEndsAtMs)
+        assertEquals(listOf<Int?>(null, 70, 130), RestMath.loggedSets(d).map { it.restSeconds })
+    }
+
+    @Test
+    fun offer_survivesDraftSaveAndRestore() {
+        val d = WorkoutDraftEdits.logSet(start, 0, 0, 5_000L)
+        val json = kotlinx.serialization.json.Json { encodeDefaults = true }
+        val back = json.decodeFromString(WorkoutDraft.serializer(), json.encodeToString(WorkoutDraft.serializer(), d))
+        assertEquals(90, WorkoutDraftEdits.offeredRestSeconds(back))
+    }
+}
