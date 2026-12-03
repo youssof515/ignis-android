@@ -31,7 +31,10 @@ import com.ignis.app.domain.usecase.StartWorkoutUseCase
 import com.ignis.app.domain.usecase.SuggestNextWeightUseCase
 import com.ignis.app.domain.usecase.WorkoutDraftEdits
 import com.ignis.app.domain.usecase.durationMinutes
-import com.ignis.app.domain.model.LoggedSet
+import com.ignis.app.domain.model.RestMath
+import com.ignis.app.domain.model.RestStatus
+import com.ignis.app.domain.model.restLabel
+import com.ignis.app.domain.model.RestSummary
 import com.ignis.app.domain.model.ProgramGoal
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Clock
@@ -61,7 +64,16 @@ data class WorkoutStartOptions(
 }
 
 /** The finish sheet ("Summary"): what the athlete is about to save. */
-data class FinishSummary(val durationMinutes: Int, val sets: Int, val volumeKg: Double, val prs: List<String>)
+data class FinishSummary(
+    val durationMinutes: Int,
+    val sets: Int,
+    val volumeKg: Double,
+    val prs: List<String>,
+    /** "Avg rest 1:12 (planned 1:30) · 3 short", or null when no rest was recorded. */
+    val restHeader: String? = null,
+    /** "Dumbbell curl · set 2 · rest 1:35 · ✓ ok" per set with a recorded rest. */
+    val restLines: List<String> = emptyList(),
+)
 
 data class WorkoutUiState(
     val phase: WorkoutPhase = WorkoutPhase.LOADING,
@@ -297,7 +309,14 @@ class WorkoutViewModel @Inject constructor(
             val before = _uiState.value.last[e.exerciseId].orEmpty().flatMap { it.sets }.maxOfOrNull { it.weightKg } ?: return@mapNotNull null
             if (top > before) "${e.name}: ${SuggestNextWeightUseCase.kg(top)} kg" else null
         }
-        return FinishSummary(durationMinutes(d.startedAtMs, clock.millis()), d.doneSets, d.volumeKg, prs)
+        val logged = RestMath.loggedSets(d)
+        val planned = RestMath.planned(d)
+        val names = d.exercises.associate { it.exerciseId to it.name }
+        val restLines = logged.mapNotNull { s ->
+            restLabel(s.restSeconds, RestStatus.of(s.restSeconds, planned[s.exerciseId]))?.let { "${names[s.exerciseId].orEmpty()} · set ${s.setIndex} · $it" }
+        }
+        val rest = RestSummary.of(logged, planned)
+        return FinishSummary(durationMinutes(d.startedAtMs, clock.millis()), d.doneSets, d.volumeKg, prs, rest.label.takeIf { rest.hasData }, restLines)
     }
 
     fun onFinishConfirmed() {
@@ -334,9 +353,8 @@ class WorkoutViewModel @Inject constructor(
             startedAt = Instant.ofEpochMilli(d.startedAtMs),
             finishedAt = Instant.ofEpochMilli(d.finishedAtMs ?: nowMs),
             programDayId = d.programDayId,
-            sets = d.exercises.filterNot { it.skipped }.flatMap { e ->
-                e.sets.filter { it.done }.mapIndexed { i, s -> LoggedSet(e.exerciseId, i + 1, s.weightKg ?: 0.0, s.reps, s.rpe, s.failed) }
-            },
+            sets = RestMath.loggedSets(d),
+            plannedRest = RestMath.planned(d),
         )
         // Uploaded: the server list already has it. Pending: add it to whatever the server had.
         val week = if (pending || server.none { it.startedAt == thisOne.startedAt }) server + thisOne else server

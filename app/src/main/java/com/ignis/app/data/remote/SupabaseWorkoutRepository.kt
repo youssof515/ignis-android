@@ -4,6 +4,7 @@ import com.ignis.app.core.common.safeWarn
 import com.ignis.app.domain.model.AuthState
 import com.ignis.app.domain.model.LastPerformance
 import com.ignis.app.domain.model.LoggedSet
+import com.ignis.app.domain.model.RestMath
 import com.ignis.app.domain.model.UserRole
 import com.ignis.app.domain.model.WorkoutDraft
 import com.ignis.app.domain.model.WorkoutError
@@ -29,7 +30,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
@@ -46,7 +47,17 @@ private data class SessionDto(
 )
 
 @Serializable
-private data class DayTitleDto(val title: String = "", @SerialName("day_index") val dayIndex: Int = 0)
+private data class DayTitleDto(
+    val title: String = "",
+    @SerialName("day_index") val dayIndex: Int = 0,
+    @SerialName("program_exercises") val exercises: List<PlannedRestDto> = emptyList(),
+)
+
+@Serializable
+private data class PlannedRestDto(
+    @SerialName("exercise_id") val exerciseId: String,
+    @SerialName("rest_seconds") val restSeconds: Int = 0,
+)
 
 @Serializable
 private data class SetDto(
@@ -56,10 +67,23 @@ private data class SetDto(
     val reps: Int,
     val rpe: Double? = null,
     val failed: Boolean = false,
+    @SerialName("rest_seconds") val restSeconds: Int? = null,
 )
 
 private const val SESSION_COLUMNS = "id, athlete_id, program_day_id, started_at, finished_at, " +
-    "program_days(title, day_index), workout_sets(exercise_id, set_index, weight_kg, reps, rpe, failed)"
+    "program_days(title, day_index, program_exercises(exercise_id, rest_seconds)), " +
+    "workout_sets(exercise_id, set_index, weight_kg, reps, rpe, failed, rest_seconds)"
+
+/** One set of the finish_workout payload. rest_seconds is null for the first set / long pauses (older servers ignore it). */
+internal fun setPayload(s: LoggedSet): JsonObject = buildJsonObject {
+    put("exercise_id", s.exerciseId)
+    put("set_index", s.setIndex)
+    put("weight_kg", s.weightKg)
+    put("reps", s.reps)
+    if (s.rpe != null) put("rpe", s.rpe) else put("rpe", JsonNull)
+    put("failed", s.failed)
+    if (s.restSeconds != null) put("rest_seconds", s.restSeconds) else put("rest_seconds", JsonNull)
+}
 
 /**
  * Workouts on Supabase (docs/sql/mission_11b_workouts.sql). Writes go ONLY through finish_workout / delete_workout;
@@ -84,18 +108,7 @@ class SupabaseWorkoutRepository @Inject constructor(
             put("finished_at", Instant.ofEpochMilli(finished).toString())
             put("notes", draft.notes.trim().ifBlank { null })
             putJsonArray("sets") {
-                draft.exercises.filterNot { it.skipped }.forEach { e ->
-                    e.sets.filter { it.done }.forEachIndexed { i, s ->
-                        addJsonObject {
-                            put("exercise_id", e.exerciseId)
-                            put("set_index", i + 1)
-                            put("weight_kg", s.weightKg ?: 0.0)
-                            put("reps", s.reps)
-                            if (s.rpe != null) put("rpe", s.rpe) else put("rpe", JsonNull)
-                            put("failed", s.failed)
-                        }
-                    }
-                }
+                RestMath.loggedSets(draft).forEach { s -> add(setPayload(s)) }
             }
         }
         net { client.postgrest.rpc("finish_workout", buildJsonObject { put("p", payload) }).decodeAs<String>() }
@@ -163,9 +176,10 @@ class SupabaseWorkoutRepository @Inject constructor(
         finishedAt = Instant.parse(finishedAt),
         programDayId = programDayId,
         sets = sets.sortedWith(compareBy({ it.exerciseId }, { it.setIndex })).map { it.toDomain() },
+        plannedRest = day?.exercises.orEmpty().filter { it.restSeconds > 0 }.associate { it.exerciseId to it.restSeconds },
     )
 
-    private fun SetDto.toDomain() = LoggedSet(exerciseId, setIndex, weightKg, reps, rpe, failed)
+    private fun SetDto.toDomain() = LoggedSet(exerciseId, setIndex, weightKg, reps, rpe, failed, restSeconds)
 
     private suspend fun <T> net(block: suspend () -> T): T =
         retryOnNetwork(isRetryable = { it.isNetworkError() || it.isTransport() }, block = block)

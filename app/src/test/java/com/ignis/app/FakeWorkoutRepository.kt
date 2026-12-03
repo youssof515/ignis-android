@@ -34,9 +34,8 @@ class FakeWorkoutRepository : WorkoutRepository {
                     startedAt = Instant.ofEpochMilli(draft.startedAtMs),
                     finishedAt = Instant.ofEpochMilli(draft.finishedAtMs!!),
                     programDayId = draft.programDayId,
-                    sets = draft.exercises.filterNot { it.skipped }.flatMap { e ->
-                        e.sets.filter { it.done }.mapIndexed { i, s -> LoggedSet(e.exerciseId, i + 1, s.weightKg ?: 0.0, s.reps, s.rpe, s.failed) }
-                    },
+                    sets = com.ignis.app.domain.model.RestMath.loggedSets(draft),
+                    plannedRest = com.ignis.app.domain.model.RestMath.planned(draft),
                 )
                 id
             }

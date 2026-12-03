@@ -37,7 +37,9 @@ import com.ignis.app.core.designsystem.components.GlassCard
 import com.ignis.app.core.designsystem.components.ListCard
 import com.ignis.app.core.designsystem.components.OutlineGlassButton
 import com.ignis.app.data.exercise.ExerciseRepository
+import com.ignis.app.domain.model.RestStatus
 import com.ignis.app.domain.model.WorkoutSession
+import com.ignis.app.domain.model.restLabel
 import com.ignis.app.domain.usecase.DeleteWorkoutUseCase
 import com.ignis.app.domain.usecase.GetAthleteSessionsUseCase
 import com.ignis.app.domain.usecase.GetMySessionsUseCase
@@ -260,6 +262,8 @@ fun WorkoutDetailRoute(onBack: () -> Unit, viewModel: WorkoutDetailViewModel = h
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary,
                     )
+                    val rest = s.restSummary
+                    if (rest.hasData) Text(rest.label, style = MaterialTheme.typography.bodyLarge, color = EmberRedText)
                     state.error?.let { Text(it, color = ErrorRed, style = MaterialTheme.typography.bodyMedium) }
                 }
                 val byExercise = s.sets.groupBy { it.exerciseId }
@@ -269,8 +273,9 @@ fun WorkoutDetailRoute(onBack: () -> Unit, viewModel: WorkoutDetailViewModel = h
                         byExercise.getValue(id).forEach { set ->
                             val rpe = set.rpe?.let { " · RPE ${SuggestNextWeightUseCase.kg(it)}" }.orEmpty()
                             val failed = if (set.failed) " · failed" else ""
+                            val rest = restLabel(set.restSeconds, RestStatus.of(set.restSeconds, s.plannedRest[id]))?.let { "  ·  $it" }.orEmpty()
                             Text(
-                                "${set.setIndex}.  ${SuggestNextWeightUseCase.kg(set.weightKg)} kg × ${set.reps}$rpe$failed",
+                                "${set.setIndex}.  ${SuggestNextWeightUseCase.kg(set.weightKg)} kg × ${set.reps}$rpe$failed$rest",
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = if (set.failed) ErrorRed else TextSecondary,
                             )

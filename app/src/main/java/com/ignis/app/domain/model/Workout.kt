@@ -17,6 +17,8 @@ data class DraftSet(
     val failed: Boolean = false,
     /** Ticked with ✓ Done; only done sets are saved. */
     val done: Boolean = false,
+    /** When ✓ Done was tapped (epoch ms). Actual rest = the gap to the previous done set; kept across app kill. */
+    val doneAtMs: Long? = null,
 )
 
 @Serializable
@@ -76,6 +78,8 @@ data class LoggedSet(
     val reps: Int,
     val rpe: Double?,
     val failed: Boolean,
+    /** Actual rest before this set in seconds; null for the first set, a pause over 30 min, or older sessions. */
+    val restSeconds: Int? = null,
 )
 
 data class WorkoutSession(
@@ -86,7 +90,10 @@ data class WorkoutSession(
     val finishedAt: Instant,
     val programDayId: String?,
     val sets: List<LoggedSet>,
+    /** Planned rest by exercise id, from the program day (missing for extra exercises). */
+    val plannedRest: Map<String, Int> = emptyMap(),
 ) {
+    val restSummary: RestSummary get() = RestSummary.of(sets, plannedRest)
     val durationMinutes: Int get() = ((finishedAt.toEpochMilli() - startedAt.toEpochMilli()) / 60_000).toInt()
     val setCount: Int get() = sets.size
 }

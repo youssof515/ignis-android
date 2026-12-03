@@ -1,0 +1,125 @@
+package com.ignis.app.domain.workout
+
+import com.ignis.app.data.remote.setPayload
+import com.ignis.app.domain.model.DraftExercise
+import com.ignis.app.domain.model.DraftSet
+import com.ignis.app.domain.model.LoggedSet
+import com.ignis.app.domain.model.RestMath
+import com.ignis.app.domain.model.RestStatus
+import com.ignis.app.domain.model.RestSummary
+import com.ignis.app.domain.model.WorkoutDraft
+import com.ignis.app.domain.model.restLabel
+import com.ignis.app.domain.usecase.WorkoutDraftEdits
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class RestTest {
+
+    private fun ex(id: String, planned: Int = 90, vararg doneAt: Long?) = DraftExercise(
+        exerciseId = id, slug = id, name = id, group = "upper", repsMin = 8, repsMax = 12, restSeconds = planned,
+        sets = doneAt.map { DraftSet(weightKg = 20.0, reps = 10, done = it != null, doneAtMs = it) },
+    )
+
+    private fun draft(vararg e: DraftExercise) = WorkoutDraft("c", "u", "t", 0L, exercises = e.toList())
+
+    @Test
+    fun rest_isComputedFromDoneAt_andFirstSetIsNull() {
+        val sets = RestMath.loggedSets(ex("a", 90, 1_000L, 96_000L, 211_000L))
+        assertNull(sets[0].restSeconds)
+        assertEquals(95, sets[1].restSeconds)
+        assertEquals(115, sets[2].restSeconds)
+        assertEquals(listOf(1, 2, 3), sets.map { it.setIndex })
+    }
+
+    @Test
+    fun rest_isPerExercise_theFirstSetOfEachExerciseIsNull() {
+        val sets = RestMath.loggedSets(draft(ex("a", 90, 0L, 60_000L), ex("b", 90, 120_000L, 200_000L)))
+        assertEquals(listOf<Int?>(null, 60, null, 80), sets.map { it.restSeconds })
+    }
+
+    @Test
+    fun over1800Seconds_isNull_exactly1800_isKept() {
+        assertNull(RestMath.between(0L, 1_801_000L))
+        assertEquals(1800, RestMath.between(0L, 1_800_000L))
+        assertNull(RestMath.between(10_000L, 5_000L)) // a clock that went backwards
+        assertNull(RestMath.between(null, 5_000L))
+        assertNull(RestMath.between(5_000L, null))
+    }
+
+    @Test
+    fun undoneSets_areSkipped_andUndoClearsTheTime() {
+        val sets = RestMath.loggedSets(ex("a", 90, 0L, null, 100_000L))
+        assertEquals(2, sets.size)
+        assertEquals(100, sets[1].restSeconds) // measured from the previous DONE set
+        val d = WorkoutDraftEdits.logSet(draft(ex("a", 90, null, null)).copy(), 0, 0, 5_000L)
+        assertEquals(5_000L, d.exercises[0].sets[0].doneAtMs)
+        assertNull(WorkoutDraftEdits.undoSet(d, 0, 0).exercises[0].sets[0].doneAtMs)
+    }
+
+    @Test
+    fun skipAndPlusMinusDoNotChangeTheRecordedRest() {
+        var d = WorkoutDraftEdits.logSet(draft(ex("a", 90, null, null, null)), 0, 0, 0L)
+        d = WorkoutDraftEdits.addRest(d, 15, 1_000L)
+        d = WorkoutDraftEdits.skipRest(d)
+        d = WorkoutDraftEdits.logSet(d, 0, 1, 40_000L)
+        assertEquals(40, RestMath.loggedSets(d)[1].restSeconds)
+    }
+
+    @Test
+    fun status_thresholds() {
+        assertEquals(RestStatus.SHORT, RestStatus.of(71, 90)) // 78.9 %
+        assertEquals(RestStatus.OK, RestStatus.of(72, 90))    // exactly 80 %
+        assertEquals(RestStatus.OK, RestStatus.of(135, 90))   // exactly 150 %
+        assertEquals(RestStatus.LONG, RestStatus.of(136, 90))
+        assertEquals(RestStatus.UNKNOWN, RestStatus.of(null, 90))
+        assertEquals(RestStatus.UNKNOWN, RestStatus.of(60, null))
+        assertEquals(RestStatus.UNKNOWN, RestStatus.of(60, 0))
+    }
+
+    @Test
+    fun summary_average_planned_andShortCount() {
+        val sets = listOf(
+            LoggedSet("a", 1, 20.0, 10, null, false, null),
+            LoggedSet("a", 2, 20.0, 10, null, false, 60),  // short (of 90)
+            LoggedSet("a", 3, 20.0, 10, null, false, 84),  // ok
+            LoggedSet("a", 4, 20.0, 10, null, false, 60),  // short
+        )
+        val s = RestSummary.of(sets, mapOf("a" to 90))
+        assertEquals(68, s.avgActualSeconds) // (60+84+60)/3
+        assertEquals(90, s.avgPlannedSeconds)
+        assertEquals(2, s.shortCount)
+        assertEquals("Avg rest 1:08 (planned 1:30) · 2 short", s.label)
+    }
+
+    @Test
+    fun summary_withoutRest_orPlan() {
+        val none = RestSummary.of(listOf(LoggedSet("a", 1, 20.0, 10, null, false, null)), mapOf("a" to 90))
+        assertTrue(!none.hasData)
+        val noPlan = RestSummary.of(listOf(LoggedSet("x", 2, 20.0, 10, null, false, 70)), emptyMap())
+        assertEquals("Avg rest 1:10 · 0 short", noPlan.label)
+    }
+
+    @Test
+    fun label_hasTextNotOnlyColour() {
+        assertEquals("rest 1:35 · ✓ ok", restLabel(95, RestStatus.OK))
+        assertEquals("rest 0:50 · ⚠ short", restLabel(50, RestStatus.SHORT))
+        assertEquals("rest 2:30 · ⏱ long", restLabel(150, RestStatus.LONG))
+        assertEquals("rest 1:00", restLabel(60, RestStatus.UNKNOWN))
+        assertNull(restLabel(null, RestStatus.UNKNOWN))
+    }
+
+    @Test
+    fun finishWorkoutPayload_carriesRestSeconds_andNullForTheFirstSet() {
+        val sets = RestMath.loggedSets(ex("a", 90, 0L, 95_000L))
+        val first = setPayload(sets[0])
+        val second = setPayload(sets[1])
+        assertTrue(first["rest_seconds"] is JsonNull)
+        assertEquals(95, second["rest_seconds"]!!.jsonPrimitive.int)
+        assertEquals(2, second["set_index"]!!.jsonPrimitive.int)
+    }
+}

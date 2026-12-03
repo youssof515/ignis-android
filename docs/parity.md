@@ -80,5 +80,6 @@ body on Celebrate and the Fire Map change.
 | Finish sheet → Celebrate (real muscles) | ⏳ | ⏳ | – | – |
 | Offline finish → "Saved on phone · will upload" | ⏳ | ⏳ | – | – |
 | Workouts history + detail (delete within 24 h) | ⏳ | ⏳ | – | – |
+| Actual rest per set + status (✓ ok / ⚠ short / ⏱ long) in finish sheet and session detail (11c) | ⏳ | ⏳ | ⏳ | ⏳ |
 | Fire Map from this week's real sets | ⏳ | ⏳ | – | – |
 | Athlete detail: Recent workouts + read-only detail | – | – | ⏳ | ⏳ |

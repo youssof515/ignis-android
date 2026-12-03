@@ -144,6 +144,11 @@ fun WorkoutScreen(state: WorkoutUiState, vm: WorkoutViewModel, onAddExercise: ()
                     Text("PERSONAL BESTS", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
                     s.prs.forEach { Text(it, style = MaterialTheme.typography.bodyLarge, color = EmberRedText) }
                 }
+                if (s.restHeader != null) {
+                    Text("REST", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                    Text(s.restHeader, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                    s.restLines.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = TextSecondary) }
+                }
                 GlowButton("SAVE WORKOUT", onClick = vm::onFinishConfirmed, loading = state.isSaving, enabled = !state.isSaving, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
             }

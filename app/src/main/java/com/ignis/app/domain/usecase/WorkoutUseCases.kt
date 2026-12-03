@@ -162,7 +162,7 @@ object WorkoutDraftEdits {
             val current = e.sets.getOrNull(set) ?: return@editExercise e
             e.copy(sets = e.sets.mapIndexed { i, s ->
                 when {
-                    i == set -> s.copy(done = true)
+                    i == set -> s.copy(done = true, doneAtMs = nowMs)
                     i == set + 1 && !s.done -> s.copy(weightKg = current.weightKg, reps = current.reps, rpe = current.rpe)
                     else -> s
                 }
@@ -176,10 +176,10 @@ object WorkoutDraftEdits {
         }
     }
 
-    fun undoSet(d: WorkoutDraft, ex: Int, set: Int) = d.editExercise(ex) { e -> e.editSet(set) { it.copy(done = false) } }
+    fun undoSet(d: WorkoutDraft, ex: Int, set: Int) = d.editExercise(ex) { e -> e.editSet(set) { it.copy(done = false, doneAtMs = null) } }
 
     fun addSet(d: WorkoutDraft, ex: Int) = d.editExercise(ex) { e ->
-        if (e.sets.size >= 20) e else e.copy(sets = e.sets + (e.sets.lastOrNull()?.copy(done = false, failed = false) ?: DraftSet(null, e.repsMax)))
+        if (e.sets.size >= 20) e else e.copy(sets = e.sets + (e.sets.lastOrNull()?.copy(done = false, failed = false, doneAtMs = null) ?: DraftSet(null, e.repsMax)))
     }
 
     fun removeSet(d: WorkoutDraft, ex: Int, set: Int) = d.editExercise(ex) { e ->
