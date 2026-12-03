@@ -76,10 +76,10 @@ body on Celebrate and the Fire Map change.
 |---|---|---|---|---|
 | Today: Start workout / Rest day + Train anyway | ✅ | ✅ | – | – |
 | Workout screen (timer, steppers, RPE, failed, ✓, rest bar) | ✅ | ✅ | – | – |
-| Resume / Discard after closing the app | ✅ | ⏳ | – | – |
+| Resume / Discard after closing the app | ✅ | ✅ | – | – |
 | Finish sheet → Celebrate (real muscles) | ✅ | ✅ | – | – |
-| Offline finish → "Saved on phone · will upload" | ✅ | ⏳ | – | – |
-| Workouts history + detail (delete within 24 h) | ✅ | ⏳ | – | – |
-| Actual rest per set + status (✓ ok / ⚠ short / ⏱ long) in finish sheet and session detail (11c) | ✅ | ✅ | ✅ | ⏳ |
+| Offline finish → "Saved on phone · will upload" | ✅ | ✅ | – | – |
+| Workouts history + detail (delete within 24 h) | ✅ | ✅ (detail; delete on ember1) | – | – |
+| Actual rest per set + status (✓ ok / ⚠ short / ⏱ long) in finish sheet and session detail (11c) | ✅ | ✅ | ✅ | ✅ |
 | Fire Map from this week's real sets | ✅ | ✅ | – | – |
-| Athlete detail: Recent workouts + read-only detail | – | – | ✅ | ⏳ |
+| Athlete detail: Recent workouts + read-only detail | – | – | ✅ | ✅ |

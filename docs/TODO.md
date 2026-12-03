@@ -41,3 +41,9 @@
 - **Silent-mode vibration** is guarded in code (`RINGER_MODE_SILENT` → no vibration) but not device-tested.
 - **Settings toggle "Auto-start rest timer"** (default off). Since the Start rest button change the timer never starts by itself;
   the toggle would bring the old behaviour back for athletes who want it. Later, not now.
+- **Workout list scroll is janky on the benchmark build** (Samsung A12, 3 exercises × 3 sets, 6 swipes up/down, 2 runs): 30–32 % janky
+  frames, p50 19 ms, p90 53 ms, p99 ~120 ms. Every set row of every exercise is composed at once (steppers + 4 RPE chips + ✓ per
+  row, ~9 rows). Next: make the set rows lighter (one shared stepper style, fewer nested Rows/semantics) or lazy-compose the
+  exercise cards; measure again with a Perfetto trace.
+- **Pending upload only retries at the next app start.** The airplane-mode test uploaded once (no duplicate) after the restart, but the
+  upload does not run by itself when the network comes back while the app is open. Add a connectivity callback (or retry on resume).
