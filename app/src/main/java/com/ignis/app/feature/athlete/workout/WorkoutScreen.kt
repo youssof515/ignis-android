@@ -1,4 +1,4 @@
-﻿package com.ignis.app.feature.athlete.workout
+package com.ignis.app.feature.athlete.workout
 
 import android.content.Context
 import android.media.AudioManager
@@ -68,9 +68,9 @@ import com.ignis.app.core.designsystem.components.OutlineGlassButton
 import com.ignis.app.domain.model.DraftExercise
 import com.ignis.app.domain.model.DraftSet
 import com.ignis.app.domain.model.Gender
-import com.ignis.app.domain.usecase.SuggestNextWeightUseCase
-import com.ignis.app.domain.usecase.WorkoutDraftEdits
 import androidx.compose.material.icons.outlined.SelfImprovement
+import com.ignis.app.domain.usecase.WorkoutDraftEdits
+import com.ignis.app.domain.usecase.SuggestNextWeightUseCase
 import com.ignis.app.feature.exercises.ExercisePicture
 import com.ignis.app.ui.body.BodyThumbnail
 import com.ignis.app.ui.body.Crop
@@ -190,7 +190,7 @@ private fun StartContent(state: WorkoutUiState, vm: WorkoutViewModel) {
         val today = start.todayDay
         when {
             program != null && today != null -> {
-                Text("${program.name} Â· ${today.label}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground)
+                Text("${program.name} · ${today.label}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground)
                 GlowButton("START WORKOUT", onClick = { vm.onStartDay(today.dayIndex) }, modifier = Modifier.fillMaxWidth())
             }
             program != null -> {
@@ -212,7 +212,7 @@ private fun ResumeContent(state: WorkoutUiState, vm: WorkoutViewModel) {
         Text("WORKOUT", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.onBackground)
         ListCard(Modifier.fillMaxWidth()) {
             Text("Resume workout (started $time)?", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-            Text("${d.title} Â· ${d.doneSets} sets logged", style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
+            Text("${d.title} · ${d.doneSets} sets logged", style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
             Spacer(Modifier.height(12.dp))
             GlowButton("RESUME", onClick = vm::onResume, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(8.dp))
@@ -280,14 +280,14 @@ private fun ActiveContent(state: WorkoutUiState, vm: WorkoutViewModel, onAddExer
                 }
             }
         }
-        // âœ“ Done does not start the timer: the athlete does, with this button (hidden by any edit, a new Done, or the last set)
+        // ✓ Done does not start the timer: the athlete does, with this button (hidden by any edit, a new Done, or the last set)
         val offered = WorkoutDraftEdits.offeredRestSeconds(d)
         if (offered != null) {
             GlowButton(
-                "Start rest Â· " + WorkoutDraftEdits.formatRest(offered * 1000L),
+                "Start rest · " + WorkoutDraftEdits.formatRest(offered * 1000L),
                 onClick = vm::onStartRest,
                 leadingIcon = androidx.compose.material.icons.Icons.Outlined.SelfImprovement,
-                modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 14.dp, end = 14.dp, bottom = 96.dp).fillMaxWidth().heightIn(min = 56.dp),
+                modifier = Modifier.align(Alignment.BottomCenter).padding(start = 14.dp, end = 14.dp, bottom = 12.dp).fillMaxWidth().heightIn(min = 56.dp),
             )
         }
         if (restEnd != null && d.restMinimized) {
@@ -322,7 +322,7 @@ private fun ExerciseBlock(ex: Int, e: DraftExercise, state: WorkoutUiState, vm: 
         }
         state.last[e.exerciseId]?.firstOrNull()?.let { Text(it.label, style = MaterialTheme.typography.bodyMedium, color = TextSecondary) }
         state.suggestions[e.exerciseId]?.let { s ->
-            Text("Suggested ${kg(s.weightKg)} kg Â· ${s.reason}", style = MaterialTheme.typography.bodyMedium, color = EmberRedText)
+            Text("Suggested ${kg(s.weightKg)} kg · ${s.reason}", style = MaterialTheme.typography.bodyMedium, color = EmberRedText)
         }
         if (e.skipped) {
             Text("Skipped", style = MaterialTheme.typography.bodyLarge, color = TextMuted, modifier = Modifier.padding(top = 8.dp))
@@ -339,7 +339,7 @@ private fun ExerciseBlock(ex: Int, e: DraftExercise, state: WorkoutUiState, vm: 
 
 /**
  * One set, three rows, so nothing wraps at font scale 1.3:
- * [weight stepper Â· reps stepper] / [set number Â· RPE 7â€“10 Â· âœ“] / [Bodyweight (when blank) Â· Failed Â· remove Ã—].
+ * [weight stepper · reps stepper] / [set number · RPE 7–10 · ✓] / [Bodyweight (when blank) · Failed · remove ×].
  */
 @Composable
 private fun SetRow(ex: Int, i: Int, s: DraftSet, canRemove: Boolean, vm: WorkoutViewModel) {
@@ -429,7 +429,7 @@ private fun SetRow(ex: Int, i: Int, s: DraftSet, canRemove: Boolean, vm: Workout
         WeightDialog(s.weightKg, onDone = { text -> vm.onWeightTyped(ex, i, text); typing = false }, onDismiss = { typing = false })
     }
 }
-/** âˆ’ value + with 48 dp buttons. The value is the number with its unit under it, so it fits at font scale 1.3. */
+/** − value + with 48 dp buttons. The value is the number with its unit under it, so it fits at font scale 1.3. */
 @Composable
 private fun Stepper(number: String, unit: String, onMinus: () -> Unit, onPlus: () -> Unit, onValueTap: (() -> Unit)?, what: String, modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
