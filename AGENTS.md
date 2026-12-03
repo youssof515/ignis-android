@@ -60,3 +60,7 @@ Needs the owner: (SQL to run, phone to unlock, decision)
 TODO added: ...
 Screenshots: docs/screens/<mission>/...
 ```
+
+## Source files and encoding
+Source files are UTF-8 with LF line endings (`.editorconfig`). Never write or rewrite source files through PowerShell
+redirection or `Set-Content`/`Out-File` (Windows PowerShell 5.1 re-encodes UTF-8 as ANSI and turns "·" into "Â·"). Use the Edit/Write tools.
