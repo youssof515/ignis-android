@@ -60,7 +60,8 @@ private fun WorkoutEntry(entry: androidx.navigation.NavBackStackEntry, navContro
         pickedSlug = picked,
         onPickedConsumed = { entry.savedStateHandle[PICKED_SLUG] = null },
         onAddExercise = { navController.navigate(com.ignis.app.navigation.WorkoutExercisePicker) },
-        onFinished = { navController.navigate(AthleteWorkoutComplete) },
+        // Celebrate replaces the workout screen on the stack: switching tabs later must not restore "workout + Celebrate".
+        onFinished = { navController.navigate(AthleteWorkoutComplete) { popUpTo(entry.destination.id) { inclusive = true } } },
     )
 }
 
