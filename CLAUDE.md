@@ -58,4 +58,4 @@ Tables: profiles, athlete_profiles, body_measurements, coach_athletes, invites, 
 `docs/parity.md` (male/female parity), `docs/TODO.md` (known debt), `docs/VOLUME_ENGINE.md`, `docs/DATABASE_REVIEW.md`, `docs/MASTER_PROMPT_claude_project.md`.
 
 ## Status
-Done: missions 1–10 + 10-fix, DB review fixes. In progress: `fix/best-for-jank`. In progress: Mission 11 (workout logger, `feature/mission-11`).
+Done: missions 1–10 + 10-fix, DB review fixes. In progress: `fix/best-for-jank`. Mission 11 (workout logger + 11c rest, `feature/mission-11`, PR #4) awaiting acceptance.

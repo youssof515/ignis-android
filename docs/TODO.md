@@ -30,3 +30,12 @@
 - **Best For scroll is still ~17–25% janky on the benchmark build** (Today is ~2.5%). The remaining cost is on the
   main thread when new rows are composed ("Slow UI thread" ~50 per 10 s scroll). Next steps: precompute row UI
   models in the ViewModel, lighter thumbnail composition (no AsyncImage per row), and measure with a Perfetto trace.
+
+## Workouts (Mission 11)
+
+- **Session detail order**: exercises in history / coach detail are ordered by exercise id, not by the order done in the workout
+  (needs a `position` on `workout_sets` or the program day order).
+- **Old sessions have no planned rest** (saved before 11c): their rest status shows no ✓/⚠/⏱, only the time.
+- **Bottom bar hides on the rest screen only in the athlete shell**; the coach shell has no workout, so nothing to do there.
+- **Weekly target estimates / program create idempotency** (from Mission 10) still open.
+- **Silent-mode vibration** is guarded in code (`RINGER_MODE_SILENT` → no vibration) but not device-tested.
