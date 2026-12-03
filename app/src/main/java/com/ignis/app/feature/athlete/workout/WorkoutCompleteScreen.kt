@@ -98,7 +98,8 @@ fun WorkoutCompleteRoute(
                     WorkoutViewModel.PENDING_MESSAGE,
                     style = MaterialTheme.typography.bodyMedium,
                     color = com.ignis.app.ui.theme.EmberRedText,
-                    modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter).padding(bottom = 12.dp),
+                    // Top of the screen (the bottom holds the buttons): never overlaps them.
+                    modifier = Modifier.align(androidx.compose.ui.Alignment.TopCenter).statusBarsPadding().padding(top = 2.dp),
                 )
             }
         }

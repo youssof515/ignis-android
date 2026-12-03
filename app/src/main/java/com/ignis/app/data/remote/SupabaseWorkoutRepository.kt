@@ -162,7 +162,7 @@ class SupabaseWorkoutRepository @Inject constructor(
         }.map { s ->
             LastPerformance(
                 exerciseId = exerciseId,
-                date = Instant.parse(s.startedAt).atZone(ZoneId.systemDefault()).toLocalDate(),
+                date = parseTimestamp(s.startedAt).atZone(ZoneId.systemDefault()).toLocalDate(),
                 sets = s.sets.sortedBy { it.setIndex }.map { it.toDomain() },
             )
         }
@@ -174,8 +174,8 @@ class SupabaseWorkoutRepository @Inject constructor(
         id = id,
         athleteId = athleteId,
         title = day?.let { d -> if (d.title.isBlank()) "Day ${d.dayIndex}" else d.title } ?: "Workout",
-        startedAt = Instant.parse(startedAt),
-        finishedAt = Instant.parse(finishedAt),
+        startedAt = parseTimestamp(startedAt),
+        finishedAt = parseTimestamp(finishedAt),
         programDayId = programDayId,
         sets = sets.sortedWith(compareBy({ it.exerciseId }, { it.setIndex })).map { it.toDomain() },
     )
@@ -231,3 +231,6 @@ class RoleGuardedWorkoutRepository(
     override suspend fun finishWorkout(draft: WorkoutDraft) = athleteOnly { inner.finishWorkout(draft) }
     override suspend fun deleteWorkout(id: String) = athleteOnly { inner.deleteWorkout(id) }
 }
+
+/** Postgres sends "2026-12-03T17:09:54.489+00:00" (an offset, not "Z"): Instant.parse refuses it on Android. Accepts both. */
+internal fun parseTimestamp(text: String): Instant = java.time.OffsetDateTime.parse(text).toInstant()

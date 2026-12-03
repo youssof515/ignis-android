@@ -5,6 +5,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -114,6 +115,8 @@ fun RestScreen(
             .background(MaterialTheme.colorScheme.background)
             .statusBarsPadding()
             .navigationBarsPadding()
+            // The rest screen is opaque to touches: a tap on its empty area must never reach the set rows underneath.
+            .pointerInput(Unit) { detectTapGestures { } }
             .pointerInput(Unit) {
                 // Swipe down = minimize to the pill.
                 detectVerticalDragGestures(
@@ -136,7 +139,8 @@ fun RestScreen(
                 Text("Set ${set + 1} of ${exercise.sets.size} done", style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
             }
         }
-        Spacer(Modifier.height(32.dp))
+        // The content sits in the vertical middle of the screen (the header stays at the top).
+        Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
 
         // Breathing circle (~150 dp) inside a thin 3 dp progress ring that EMPTIES clockwise. The circle's scale is applied in
         // a graphicsLayer lambda (draw phase only: no recomposition, no relayout); the ring is read in the draw phase;
@@ -145,7 +149,7 @@ fun RestScreen(
         val breatheIn = remember { mutableStateOf(true) }
         Box(
             Modifier
-                .size(210.dp)
+                .size(252.dp)
                 .semantics {
                     contentDescription = announce
                     liveRegion = LiveRegionMode.Polite
@@ -161,7 +165,7 @@ fun RestScreen(
             if (scale != null) BreatheClock(breatheIn)
             Box(
                 Modifier
-                    .size(150.dp)
+                    .size(180.dp)
                     .graphicsLayer {
                         val s = scale?.value ?: 1f
                         scaleX = s
@@ -170,7 +174,7 @@ fun RestScreen(
                     .background(accent.copy(alpha = 0.10f), CircleShape)
                     .border(2.dp, accent.copy(alpha = 0.45f), CircleShape),
             )
-            Canvas(Modifier.size(210.dp)) {
+            Canvas(Modifier.size(252.dp)) {
                 val stroke = 3.dp.toPx()
                 val inset = stroke / 2
                 val arcSize = Size(size.width - stroke, size.height - stroke)
@@ -220,6 +224,7 @@ fun RestScreen(
         }
         Spacer(Modifier.height(12.dp))
         GlowButton("SKIP REST", onClick = onSkip, modifier = Modifier.fillMaxWidth())
+        }
     }
 }
 
