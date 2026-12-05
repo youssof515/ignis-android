@@ -52,6 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -303,7 +304,7 @@ private fun ExerciseBlock(ex: Int, e: DraftExercise, state: WorkoutUiState, vm: 
     RecomposeCounter("exercise $ex")
     ListCard(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            val m = Modifier.size(64.dp, 54.dp)
+            val m = Modifier.size(64.dp, 54.dp).graphicsLayer(compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen)
             val thumb = state.thumbnails[e.slug]
             val exercise = state.exercises[e.slug]
             when {
