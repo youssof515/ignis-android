@@ -69,16 +69,27 @@ import java.time.format.FormatStyle
 fun CoachAthleteDetailRoute(onOpenWorkout: (String) -> Unit = {}, viewModel: CoachAthleteDetailViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.onScreenShown() }
-    CoachAthleteDetailScreen(uiState, onRetry = viewModel::onScreenShown, programCard = {
+    CoachAthleteDetailScreen(
+        uiState,
+        onRetry = viewModel::onScreenShown,
+        programCard = {
         com.ignis.app.feature.coach.training.AthleteProgramCardRoute()
         com.ignis.app.feature.athlete.workout.RecentWorkoutsCardRoute(onOpen = onOpenWorkout)
-    })
+        },
+        progressTab = { com.ignis.app.feature.athlete.progress.CoachProgressTab() },
+    )
 }
 
 /** View only: nothing on this screen can change data. */
 @Composable
-fun CoachAthleteDetailScreen(uiState: CoachAthleteDetailUiState, onRetry: () -> Unit, programCard: @Composable () -> Unit = {}) {
+fun CoachAthleteDetailScreen(
+    uiState: CoachAthleteDetailUiState,
+    onRetry: () -> Unit,
+    programCard: @Composable () -> Unit = {},
+    progressTab: @Composable () -> Unit = {},
+) {
     val scroll = rememberScrollState()
+    var tab by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -93,6 +104,16 @@ fun CoachAthleteDetailScreen(uiState: CoachAthleteDetailUiState, onRetry: () -> 
                 Text(uiState.name, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground)
                 Pill("View only")
             }
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            com.ignis.app.core.designsystem.components.ChoiceChip("Overview", selected = tab == 0, onClick = { tab = 0 })
+            com.ignis.app.core.designsystem.components.ChoiceChip("Progress", selected = tab == 1, onClick = { tab = 1 })
+        }
+
+        if (tab == 1) {
+            progressTab()
+            return@Column
         }
 
         // The athlete's program (Mission 10). Ending it changes the coach's own assignment, never athlete data.

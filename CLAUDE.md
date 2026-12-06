@@ -33,7 +33,7 @@ Kotlin · Jetpack Compose (Material 3) · MVVM · Hilt · Coroutines/Flow · Nav
 - `domain/usecase/` — one class per action (SignIn/Up/Out, invites, profile, weight, NetworkRetry, Program use cases…)
 - `domain/volume/` — `VolumeEngine` (weekly volume per muscle/region), `WeeklyTargets` + `WeeklyFireLevels` (THE sets → Fire Map formula, used by the program preview and the Fire Map), `FireLevel`, `Muscle`, `MuscleRegion`, `VolumeModels`, `RegionTipUseCase` (see `docs/VOLUME_ENGINE.md`)
 - `domain/progression/` — `ProgressionEngine` (next weight after done/failed sets), `Formulas`, models
-- `domain/progress/` — `ProgressModels` (ExercisePr, ExerciseSessionPoint, WeekVolume, `ProgressMath`); repository `ProgressRepository` → `data/remote/SupabaseProgressRepository` (read-only RPCs `exercise_prs`, `exercise_progress`, `weekly_volume`)
+- `domain/progress/` — `ProgressModels` (ExercisePr, ExerciseSessionPoint, WeekVolume, `ProgressMath` (streak, consistency grid), `DetectNewRecords`, `RecordsCache` → `data/local/DataStoreRecordsCache`, `RecordsTracker` in ProgressUseCases; ProgressViewModel is read-only when `athleteId` is in the saved state = coach "Progress" tab; charts are precomputed in `ChartData.kt`); repository `ProgressRepository` → `data/remote/SupabaseProgressRepository` (read-only RPCs `exercise_prs`, `exercise_progress`, `weekly_volume`)
 - `domain/training/` — `TrainingDataSource` interface, `TrainingSummaries` (Fire Map week + Celebrate from sessions), `JustFinishedWorkout`
 - `data/remote/` — `SupabaseAuthRepository`, `SupabaseAthleteProfileRepository`, `SupabaseCoachingRepository`, `SupabaseDashboardRepository`, `SupabaseProgramRepository`, `SupabaseWorkoutRepository` (+ `RoleGuardedWorkoutRepository`), `SupabaseTrainingDataSource`
 - `data/local/` — `DataStoreRoleRepository`, `DataStoreThemeCache`, `DataStoreWorkoutDraftStore` (in-progress workout JSON)
@@ -61,4 +61,4 @@ Tables: profiles, athlete_profiles, body_measurements, coach_athletes, invites, 
 `docs/ROADMAP.md` (plan, one row per GitHub issue), `docs/parity.md` (male/female parity), `docs/TODO.md` (known debt), `docs/VOLUME_ENGINE.md`, `docs/DATABASE_REVIEW.md`, `docs/MASTER_PROMPT_claude_project.md`.
 
 ## Status
-Done: missions 1–11 (+ 10-fix), DB review fixes. In progress: Mission 12 (Progress, `feature/mission-12`). Plan: `docs/ROADMAP.md`.
+Done: missions 1–11 (+ 10-fix), DB review fixes. In review: Mission 12 (Progress, `feature/mission-12`). Plan: `docs/ROADMAP.md`.

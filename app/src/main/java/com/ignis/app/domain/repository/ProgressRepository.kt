@@ -19,3 +19,10 @@ interface ProgressRepository {
     /** The last [weeks] weeks (Monday start in [zone]), oldest first, empty weeks included as zeros. */
     suspend fun weeklyVolume(weeks: Int, zone: ZoneId, athleteId: String? = null): Result<List<WeekVolume>>
 }
+
+/** The athlete's records as last known on this phone, so a finished workout can be compared offline. */
+interface RecordsCache {
+    /** null = never cached (no comparison is possible). */
+    suspend fun load(userId: String): Map<String, com.ignis.app.domain.progress.CachedRecord>?
+    suspend fun save(userId: String, records: Map<String, com.ignis.app.domain.progress.CachedRecord>)
+}

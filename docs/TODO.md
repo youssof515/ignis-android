@@ -45,7 +45,5 @@ Context: on the Samsung A12 (low-end, 60 Hz) Best For went from 100 % janky / 44
 
 ## Progress (Mission 12)
 
-- **Coach view of an athlete's progress.** `ProgressRepository` already takes an `athleteId` and the RPCs let a linked coach read
-  (row-level security), but there is no screen for it yet: add a "Progress" card on the athlete detail screen that reuses `ProgressScreen`.
-- **No "new PR" moment on Celebrate.** Records are computed on the server from saved sets; Celebrate does not say "new record" yet.
+- **Manual check still open**: the Celebrate "NEW PR!" cards after a real record-beating workout (online and offline); covered by unit tests only.
 - **Trend x axis is the n-th workout, not calendar days** (evenly spaced points).

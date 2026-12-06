@@ -72,3 +72,92 @@ class ProgressMathTest {
         assertEquals(1.0, ProgressMath.maxVolume(listOf(WeekVolume(LocalDate.of(2026, 11, 30), 0, 0, 0.0))), 1e-9)
     }
 }
+
+class StreakAndGridTest {
+    private fun w(monday: String, sessions: Int) = WeekVolume(LocalDate.parse(monday), sessions, sessions * 10, sessions * 1_000.0)
+
+    @Test
+    fun streak_countsConsecutiveWeeks_currentCountsOnlyWithAWorkout() {
+        val weeks = listOf(w("2026-11-16", 1), w("2026-11-23", 2), w("2026-11-30", 1), w("2026-12-07", 1))
+        assertEquals(4, ProgressMath.streak(weeks))
+    }
+
+    @Test
+    fun streak_emptyCurrentWeekDoesNotBreakIt() {
+        val weeks = listOf(w("2026-11-16", 1), w("2026-11-23", 2), w("2026-11-30", 1), w("2026-12-07", 0))
+        assertEquals(3, ProgressMath.streak(weeks))
+    }
+
+    @Test
+    fun streak_aGapBreaksIt_andNoWorkoutsIsZero() {
+        assertEquals(1, ProgressMath.streak(listOf(w("2026-11-09", 3), w("2026-11-16", 0), w("2026-11-23", 0), w("2026-11-30", 1), w("2026-12-07", 0))))
+        assertEquals(0, ProgressMath.streak(listOf(w("2026-11-30", 0), w("2026-12-07", 0))))
+        assertEquals(0, ProgressMath.streak(emptyList()))
+        // unsorted input is handled
+        assertEquals(2, ProgressMath.streak(listOf(w("2026-12-07", 1), w("2026-11-30", 1))))
+    }
+
+    @Test
+    fun grid_is8WeeksBy7Days_mondayFirst_futureIsNull() {
+        val today = LocalDate.of(2026, 12, 2) // a Wednesday
+        val trained = setOf(LocalDate.of(2026, 11, 30), LocalDate.of(2026, 12, 2), LocalDate.of(2026, 10, 12))
+        val grid = ProgressMath.consistencyGrid(trained, today, 8)
+        assertEquals(8, grid.size)
+        assertTrue(grid.all { it.size == 7 })
+        val last = grid.last() // this week: Mon 30 Nov .. Sun 6 Dec
+        assertEquals(listOf(true, false, true, null, null, null, null), last)
+        assertEquals(true, grid.first()[0]) // Mon 12 Oct is the first cell: 7 weeks before 30 Nov
+    }
+}
+
+class RecordsTest {
+    private fun set(id: String, w: Double, r: Int, failed: Boolean = false) = RecordSet(id, w, r, failed)
+    private val names = mapOf("bench" to "Barbell bench press")
+
+    @Test
+    fun e1rm_followsTheServerRules() {
+        assertEquals(116.7, Records.e1rm(100.0, 5)!!, 1e-9)
+        assertNull(Records.e1rm(100.0, 13)) // too many reps
+        assertNull(Records.e1rm(0.0, 8)) // bodyweight
+        assertNull(Records.e1rm(100.0, 0))
+    }
+
+    @Test
+    fun heavierSet_isANewHeaviest_andAHigherE1rmIsReported() {
+        val cache = mapOf("bench" to CachedRecord("bench", 60.0, 70.0))
+        val r = DetectNewRecords.detect(listOf(set("bench", 62.5, 8)), cache, names)
+        assertEquals(listOf(NewRecord.Kind.HEAVIEST, NewRecord.Kind.E1RM), r.map { it.kind })
+        assertEquals("Barbell bench press · new heaviest 62.5 kg", r[0].text)
+        assertEquals("Barbell bench press · e1RM 79.2 kg (+9.2)", r[1].text)
+    }
+
+    @Test
+    fun sameWeightMoreReps_isOnlyAnE1rmRecord() {
+        val cache = mapOf("bench" to CachedRecord("bench", 60.0, 72.0)) // 60 x 10 = 80? no: stored 72
+        val r = DetectNewRecords.detect(listOf(set("bench", 60.0, 10)), cache, names)
+        assertEquals(listOf(NewRecord.Kind.E1RM), r.map { it.kind })
+        assertEquals(80.0, r[0].valueKg, 1e-9)
+    }
+
+    @Test
+    fun failedSets_neverCount() {
+        val cache = mapOf("bench" to CachedRecord("bench", 60.0, 70.0))
+        assertTrue(DetectNewRecords.detect(listOf(set("bench", 100.0, 5, failed = true)), cache, names).isEmpty())
+    }
+
+    @Test
+    fun noCache_orAFirstTimeExercise_orNoImprovement_givesNoCards() {
+        assertTrue(DetectNewRecords.detect(listOf(set("bench", 100.0, 5)), null, names).isEmpty())
+        assertTrue(DetectNewRecords.detect(listOf(set("bench", 100.0, 5)), emptyMap(), names).isEmpty())
+        val cache = mapOf("bench" to CachedRecord("bench", 100.0, 120.0))
+        assertTrue(DetectNewRecords.detect(listOf(set("bench", 100.0, 5)), cache, names).isEmpty()) // equal is not a record
+    }
+
+    @Test
+    fun merge_keepsTheBest_andAddsNewExercises() {
+        val cache = mapOf("bench" to CachedRecord("bench", 60.0, 70.0))
+        val merged = Records.merge(cache, listOf(set("bench", 65.0, 5), set("squat", 100.0, 5), set("squat", 200.0, 1, failed = true)))
+        assertEquals(65.0, merged["bench"]!!.bestWeightKg!!, 1e-9)
+        assertEquals(100.0, merged["squat"]!!.bestWeightKg!!, 1e-9)
+    }
+}

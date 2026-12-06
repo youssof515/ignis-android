@@ -177,6 +177,8 @@ fun WorkoutCompleteScreen(
 
             GainChips(summary.gains, reduceMotion)
 
+            if (summary.newRecords.isNotEmpty()) NewRecordCards(summary.newRecords)
+
             Text(
                 "${summary.highlightGroup.displayName} is now burning: " +
                     (if (summary.highlightSetsLeft == 1) "1 set left" else "${summary.highlightSetsLeft} sets left") +
@@ -319,3 +321,19 @@ private class Spark(random: Random) {
     val wobble = random.nextFloat() * 6f
 }
 
+
+/** "NEW PR!" with one line per record this workout beat (heaviest weight or higher estimated 1RM). */
+@Composable
+private fun NewRecordCards(records: List<com.ignis.app.domain.progress.NewRecord>) {
+    com.ignis.app.core.designsystem.components.GlassCard(Modifier.fillMaxWidth(), highlighted = true) {
+        Text("NEW PR!", style = MaterialTheme.typography.labelLarge, color = EmberRedText)
+        records.forEach { r ->
+            Text(
+                r.text,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+        }
+    }
+}

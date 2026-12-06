@@ -27,6 +27,8 @@ data class WorkoutSummary(
     /** The muscle the summary highlights ("Chest is now burning: 2 sets left this week"). */
     val highlightGroup: MuscleGroup,
     val highlightSetsLeft: Int,
+    /** Records this workout beat (empty when none, or when the records were not known yet). */
+    val newRecords: List<com.ignis.app.domain.progress.NewRecord> = emptyList(),
 )
 
 /**
