@@ -17,10 +17,17 @@
 --   anyone else / anon : nothing.
 --
 -- Things worth knowing when you review:
---   * food_logs macros are a SNAPSHOT filled by a trigger (food row x grams / 100). Whatever the client sends is ignored.
---     Later edits of a food never change old logs.
---   * "Quick add" (kcal + macros only) has no food row: the app creates a custom food named like "Quick add" per 100 g
---     with serving_g = 100 and logs it with grams = 100. Every food_logs row therefore has a food_id (not null).
+--   * ACCOUNT DELETION IS NEVER BLOCKED by these tables (Play Store "Delete my account"):
+--       - food_logs.food_id is nullable, ON DELETE SET NULL (a deleted custom food keeps the log row);
+--       - food_logs keeps its own snapshot (food_name, grams, kcal, protein_g, carbs_g, fat_g), so it stays readable;
+--       - nutrition_targets.set_by is nullable, ON DELETE SET NULL (the coach who set the targets may delete their account).
+--   * food_logs for a LIBRARY / CUSTOM food (food_id not null): food_name and the macros are a SNAPSHOT filled by a trigger
+--     (food row x grams / 100); whatever the client sends is ignored. grams is required.
+--     Later edits or deletion of the food never change old logs.
+--   * QUICK ADD (kcal + macros only, no food row): food_id = null AND grams = null; food_name defaults to 'Quick add';
+--     the client's macros are kept after validation (kcal 0-5000, each macro 0-500). No "Quick add" rows in foods.
+--   * When a food is deleted the FK sets food_id to null on the logs; the trigger then keeps the old snapshot
+--     (including grams), so the row still reads as "<food_name> <grams> g".
 --   * Idempotency: client_id is unique; the app upserts (on_conflict = client_id). athlete_id and client_id of an existing
 --     row can never be changed (trigger).
 --   * Day window: eaten_on is the PHONE's local date, the server only checks current_date - 7 .. current_date + 1
@@ -28,7 +35,8 @@
 --   * foods.external_key (not in your column list) is a stable key for idempotent seeding: 'usda:<fdc_id>' / 'ignis:<slug>'.
 --     NULL for custom foods.
 --
--- Rollback (nothing else depends on these objects yet):
+-- Rollback (nothing else depends on these objects yet; dropping food_logs / nutrition_targets DELETES the athletes' logs and targets,
+-- so only use it before the app has shipped these tables):
 --   drop function if exists public.search_foods(text, int);
 --   drop function if exists public.set_nutrition_targets(uuid, int, int, int, int, boolean);
 --   drop table if exists public.food_logs;  drop table if exists public.nutrition_targets;  drop table if exists public.foods;
@@ -65,7 +73,8 @@ create table if not exists public.nutrition_targets (
     protein_g  int not null check (protein_g between 0 and 600),
     carbs_g    int not null check (carbs_g   between 0 and 1000),
     fat_g      int not null check (fat_g     between 0 and 400),
-    set_by     uuid not null references public.profiles (id),
+    -- NULL after the coach deleted their account (ON DELETE SET NULL): never block account deletion
+    set_by     uuid null references public.profiles (id) on delete set null,
     auto       boolean not null default false,
     updated_at timestamptz not null default now()
 );
@@ -76,13 +85,16 @@ create table if not exists public.food_logs (
     client_id  uuid not null unique,
     eaten_on   date not null,
     meal       text not null check (meal in ('breakfast', 'lunch', 'dinner', 'snack')),
-    food_id    uuid not null references public.foods (id),
-    grams      numeric(6,1) not null check (grams between 1 and 3000),
-    -- snapshot, overwritten by the trigger below
-    kcal       numeric(7,1) not null default 0,
-    protein_g  numeric(6,1) not null default 0,
-    carbs_g    numeric(6,1) not null default 0,
-    fat_g      numeric(6,1) not null default 0,
+    -- NULL = quick add, or the food (a custom food) was deleted; the snapshot below always stays
+    food_id    uuid null references public.foods (id) on delete set null,
+    -- NULL only for a quick add (or when that already was the case)
+    grams      numeric(6,1) null check (grams is null or grams between 1 and 3000),
+    -- snapshot, filled / kept by the trigger below (no defaults: a quick add must send its macros)
+    food_name  text not null check (char_length(food_name) between 2 and 80),
+    kcal       numeric(7,1) not null,
+    protein_g  numeric(6,1) not null,
+    carbs_g    numeric(6,1) not null,
+    fat_g      numeric(6,1) not null,
     source     text not null default 'manual' check (source in ('manual', 'scan')),
     created_at timestamptz not null default now()
 );
@@ -121,7 +133,13 @@ grant execute on function public.can_see_food_owner(uuid) to authenticated;
 
 -- -------------------------------------------------------------------------------------
 -- Trigger: food_logs snapshot + immutability of athlete_id / client_id
--- Runs as the caller, so the food must be visible to the caller (library, own, or linked person's custom food).
+-- Runs as the caller, so a food must be visible to the caller (library, own, or linked person's custom food).
+--   food_id not null (insert / update) : grams required; food_name + macros = food x grams / 100 (client values ignored)
+--   update, food_id becomes null from a value (the FK set null after the food's owner deleted their account,
+--     or a client trying it)                : keep the OLD snapshot (food_name, grams, macros)
+--   food_id null on insert, or on update of a row that already was null = QUICK ADD:
+--                                            grams must be null; food_name defaults to 'Quick add';
+--                                            the client's macros are kept after validation
 -- -------------------------------------------------------------------------------------
 create or replace function public.food_log_snapshot()
 returns trigger
@@ -134,14 +152,49 @@ begin
     if tg_op = 'UPDATE' and (new.athlete_id is distinct from old.athlete_id or new.client_id is distinct from old.client_id) then
         raise exception 'invalid_food_log: athlete_id and client_id cannot change' using errcode = '22023';
     end if;
-    select * into f from public.foods where id = new.food_id;
-    if not found then
-        raise exception 'invalid_food_log: unknown food' using errcode = '22023';
+
+    if new.food_id is not null then
+        if new.grams is null then
+            raise exception 'invalid_food_log: grams' using errcode = '22023';
+        end if;
+        select * into f from public.foods where id = new.food_id;
+        if not found then
+            raise exception 'invalid_food_log: unknown food' using errcode = '22023';
+        end if;
+        new.food_name := f.name;
+        new.kcal      := round(f.kcal_100g    * new.grams / 100.0, 1);
+        new.protein_g := round(f.protein_100g * new.grams / 100.0, 1);
+        new.carbs_g   := round(f.carbs_100g   * new.grams / 100.0, 1);
+        new.fat_g     := round(f.fat_100g     * new.grams / 100.0, 1);
+
+    elsif tg_op = 'UPDATE' and old.food_id is not null then
+        -- food_id was set to null (the food was deleted): keep the snapshot exactly as it was
+        new.food_name := old.food_name;
+        new.grams     := old.grams;
+        new.kcal      := old.kcal;
+        new.protein_g := old.protein_g;
+        new.carbs_g   := old.carbs_g;
+        new.fat_g     := old.fat_g;
+
+    else
+        -- quick add
+        if new.grams is not null then
+            raise exception 'invalid_food_log: grams must be empty for a quick add' using errcode = '22023';
+        end if;
+        new.food_name := coalesce(nullif(btrim(new.food_name), ''), 'Quick add');
+        if new.kcal is null or new.kcal not between 0 and 5000 then
+            raise exception 'invalid_food_log: kcal' using errcode = '22023';
+        end if;
+        if new.protein_g is null or new.protein_g not between 0 and 500 then
+            raise exception 'invalid_food_log: protein_g' using errcode = '22023';
+        end if;
+        if new.carbs_g is null or new.carbs_g not between 0 and 500 then
+            raise exception 'invalid_food_log: carbs_g' using errcode = '22023';
+        end if;
+        if new.fat_g is null or new.fat_g not between 0 and 500 then
+            raise exception 'invalid_food_log: fat_g' using errcode = '22023';
+        end if;
     end if;
-    new.kcal      := round(f.kcal_100g    * new.grams / 100.0, 1);
-    new.protein_g := round(f.protein_100g * new.grams / 100.0, 1);
-    new.carbs_g   := round(f.carbs_100g   * new.grams / 100.0, 1);
-    new.fat_g     := round(f.fat_100g     * new.grams / 100.0, 1);
     return new;
 end;
 $$;
@@ -295,6 +348,8 @@ grant execute on function public.set_nutrition_targets(uuid, int, int, int, int,
 
 -- -------------------------------------------------------------------------------------
 -- search_foods(p_q, p_limit): read-only (SECURITY INVOKER, so foods RLS decides what is visible).
+-- The user's text is matched literally: \ % _ are escaped for LIKE (LIKE ... ESCAPE '\'), so typing "%" or "_" finds nothing special.
+-- Filter: substring match OR the trigram operator % (uses the GIN index); similarity() is used for ordering only.
 -- Order: name starts with the query, then word starts, then trigram similarity, then shorter names.
 -- The app puts "recent / frequent" foods first on its own side (from the athlete's own logs).
 -- -------------------------------------------------------------------------------------
@@ -305,14 +360,18 @@ stable
 security invoker
 set search_path = ''
 as $$
+    with q as (
+        select lower(btrim(coalesce(p_q, '')))                                                   as t,
+               replace(replace(replace(lower(btrim(coalesce(p_q, ''))), '\', '\'), '%', '\%'), '_', '\_') as e
+    )
     select f.*
-      from public.foods f
-     where length(btrim(coalesce(p_q, ''))) >= 2
-       and (lower(f.name) like '%' || lower(btrim(p_q)) || '%'
-            or extensions.similarity(lower(f.name), lower(btrim(p_q))) > 0.3)
-     order by (lower(f.name) like lower(btrim(p_q)) || '%') desc,
-              (lower(f.name) like '% ' || lower(btrim(p_q)) || '%') desc,
-              extensions.similarity(lower(f.name), lower(btrim(p_q))) desc,
+      from public.foods f, q
+     where length(q.t) >= 2
+       and (lower(f.name) like ('%' || q.e || '%') escape '\'
+            or lower(f.name) operator(extensions.%) q.t)
+     order by (lower(f.name) like (q.e || '%') escape '\') desc,
+              (lower(f.name) like ('% ' || q.e || '%') escape '\') desc,
+              extensions.similarity(lower(f.name), q.t) desc,
               char_length(f.name) asc
      limit greatest(1, least(coalesce(p_limit, 30), 50));
 $$;
@@ -339,3 +398,32 @@ notify pgrst, 'reload schema';
 -- As coach2: insert / update / delete on food_logs                                              -- refused
 -- As coach1: select * from public.food_logs / nutrition_targets where athlete_id = '<violet1_id>'; -- 0 rows
 -- As anon: permission denied for all three tables and both functions.
+--
+-- Quick add (as violet1; food_id and grams are null, the client's macros are kept):
+--   insert into public.food_logs (athlete_id, client_id, eaten_on, meal, food_id, grams, food_name, kcal, protein_g, carbs_g, fat_g)
+--   values (auth.uid(), gen_random_uuid(), current_date, 'snack', null, null, null, 250, 10, 30, 8);   -- ok, food_name = 'Quick add'
+--   the same with grams = 150                                                                           -- 22023 invalid_food_log: grams must be empty for a quick add
+--   the same with kcal = 6000, or a null macro                                                          -- 22023 invalid_food_log: kcal (or the macro)
+--
+-- Account deletion is never blocked. Run as postgres (SQL editor), each block in its own transaction, then ROLLBACK:
+--   (a) a custom food's owner deletes their account; the log keeps its snapshot:
+--       begin;
+--         insert into public.foods (name, source, kcal_100g, protein_100g, carbs_100g, fat_100g, created_by)
+--           values ('Check food', 'custom', 200, 10, 20, 5, '<coach2_id>') returning id;                -- = <food_id>
+--         insert into public.food_logs (athlete_id, client_id, eaten_on, meal, food_id, grams)
+--           values ('<violet1_id>', gen_random_uuid(), current_date, 'lunch', '<food_id>', 150);
+--         delete from public.profiles where id = '<coach2_id>';       -- (real accounts: delete from auth.users, which cascades)
+--         select food_id, food_name, grams, kcal, protein_g from public.food_logs
+--          where athlete_id = '<violet1_id>' and food_name = 'Check food';   -- food_id NULL, 'Check food', 150, 300.0, 15.0
+--       rollback;
+--   (b) a coach who set targets deletes their account; the targets stay:
+--       begin;
+--         insert into public.nutrition_targets (athlete_id, kcal, protein_g, carbs_g, fat_g, set_by, auto)
+--           values ('<violet1_id>', 2000, 140, 220, 60, '<coach2_id>', true)
+--           on conflict (athlete_id) do update set set_by = excluded.set_by;
+--         delete from public.profiles where id = '<coach2_id>';
+--         select kcal, set_by from public.nutrition_targets where athlete_id = '<violet1_id>';    -- 2000, NULL
+--       rollback;
+--
+-- search_foods: select name from public.search_foods('%a');  -- only names containing a literal "%a" (none), not everything with an a
+--               select name from public.search_foods('%%');   -- 0 rows;  search_foods('_x') does not match every 2-letter name
