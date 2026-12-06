@@ -61,4 +61,4 @@ Tables: profiles, athlete_profiles, body_measurements, coach_athletes, invites, 
 `docs/ROADMAP.md` (plan, one row per GitHub issue), `docs/parity.md` (male/female parity), `docs/TODO.md` (known debt), `docs/VOLUME_ENGINE.md`, `docs/DATABASE_REVIEW.md`, `docs/MASTER_PROMPT_claude_project.md`.
 
 ## Status
-Done: missions 1–11 (+ 10-fix), DB review fixes. In review: Mission 12 (Progress, `feature/mission-12`). Plan: `docs/ROADMAP.md`.
+Done: missions 1–11 (+ 10-fix), DB review fixes. Done: Mission 12 (Progress). CI: `.github/workflows/android-ci.yml` (build + unit tests on PRs; Supabase keys fall back to placeholders). Plan: `docs/ROADMAP.md`.

@@ -30,6 +30,7 @@ You are the coding assistant for IGNIS, a native Android app. You receive missio
 
 ## 4. Security
 - Never put the Supabase service_role key or any secret in the app or the repo. The app uses the anon key from `local.properties` only.
+- Never move, rename, delete or overwrite `local.properties` (or any secrets file) to test something. To test the placeholder fallback, override with environment variables (`SUPABASE_URL=… SUPABASE_ANON_KEY=… ./gradlew …`) or a Gradle property, or let CI do it.
 - Never ask for, store or print passwords, tokens or keys. Logins happen in the browser or on the phone by the owner.
 - SQL: write it to `docs/sql/<name>.sql`, idempotent (`if not exists`, `drop policy if exists`, `create or replace`). DON'T run it. Stop and tell the owner; they review and run it.
 - Every new table has RLS enabled and explicit policies. Multi-table writes go through one SECURITY DEFINER RPC with `set search_path = public`, executable by `authenticated` only.
