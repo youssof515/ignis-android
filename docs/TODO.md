@@ -21,7 +21,9 @@
   keep rules for kotlinx.serialization, Hilt and supabase-kt. Today release is not minified, so the text of debug-only
   log lines (`route target`, `profile loaded`, `MEDIA_MISSING`) is still inside the APK even though it never prints.
 
-## Performance
+## Before Play Store → performance pass (one pass, on the final build)
+
+Decision (Mission 11 review): the A12 is the device floor; 10-23 % janky at a 19 ms median is accepted for now. Profile everything once on the final release build (Perfetto + Baseline Profile), not screen by screen.
 
 - **Baseline Profile (release mission).** Add `androidx.baselineprofile` + a generator module that opens Today and
   scrolls Best For, so Compose code is AOT-compiled at install. Not done now: generating a profile needs Android 13+
@@ -38,9 +40,7 @@
 - **Old sessions have no planned rest** (saved before 11c): their rest status shows no ✓/⚠/⏱, only the time.
 - **Bottom bar hides on the rest screen only in the athlete shell**; the coach shell has no workout, so nothing to do there.
 - **Weekly target estimates / program create idempotency** (from Mission 10) still open.
-- **Silent-mode vibration** is guarded in code (`RINGER_MODE_SILENT` → no vibration) but not device-tested.
 - **Settings toggle "Auto-start rest timer"** (default off). Since the Start rest button change the timer never starts by itself;
   the toggle would bring the old behaviour back for athletes who want it. Later, not now.
-- **Workout list scroll (fixed)**: the exercise thumbnails (rounded-corner AsyncImage, 3 per screen) were re-rasterised every frame on the A12: 85-95 % janky frames (p50 46 ms, p90 61 ms) on the benchmark build. Giving the thumbnail its own offscreen layer (`graphicsLayer(compositingStrategy = Offscreen)`) brings it to 10-23 % (p50 19 ms, p90 22-28 ms). Tried and dropped because they were slower or no better: splitting each card into one lazy item per set row (33-38 %), plain clickable step buttons, no clip on chips, a layer per row. Still above the 5 % target; next: Perfetto trace of the remaining main-thread time.
-- **Pending upload only retries at the next app start.** The airplane-mode test uploaded once (no duplicate) after the restart, but the
-  upload does not run by itself when the network comes back while the app is open. Add a connectivity callback (or retry on resume).
+- **Workout list scroll (accepted for now)**: thumbnails on an offscreen layer took the benchmark build from 85-95 % to 10-23 % janky (p50 19 ms, p90 22-28 ms). Dropped attempts: one lazy item per set row (33-38 %), plain clickable step buttons, no clip on chips, a layer per row. Part of the performance pass above (a 20 s Perfetto trace was recorded and deleted, so record a new one on the final build).
+- **Manual checks still open**: silent-mode vibration (phone in silent: no vibration at rest 0) and the delete-after-24 h refusal on a real session older than a day.

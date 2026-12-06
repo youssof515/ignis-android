@@ -187,6 +187,14 @@ private fun StartContent(state: WorkoutUiState, vm: WorkoutViewModel) {
     Column(Modifier.fillMaxSize().statusBarsPadding().padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("WORKOUT", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.onBackground)
         state.message?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = EmberRedText) }
+        if (state.hasRejectedWorkout) {
+            Text(
+                WorkoutViewModel.REJECTED_MESSAGE,
+                style = MaterialTheme.typography.bodyLarge,
+                color = EmberRedText,
+                modifier = Modifier.clickable(onClick = vm::onReviewRejected).padding(vertical = 14.dp),
+            )
+        }
         val program = start.assigned?.program
         val today = start.todayDay
         when {

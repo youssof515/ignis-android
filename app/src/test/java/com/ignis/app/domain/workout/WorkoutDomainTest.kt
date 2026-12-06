@@ -344,6 +344,34 @@ class WorkoutDomainTest {
     }
 
     @Test
+    fun finish_offline_schedulesOneBackgroundUploadForTheClientId() = runTest {
+        val repo = FakeWorkoutRepository().apply { failWith = WorkoutError.Network }
+        val scheduled = mutableListOf<Pair<String, String>>()
+        val finish = FinishWorkoutUseCase(repo, FakeWorkoutDraftStore()) { u, c -> scheduled += u to c }
+        val d = logged()
+        assertEquals(FinishResult.Pending, finish(d, 60_000L).getOrThrow())
+        assertEquals(listOf("u1" to d.clientId), scheduled)
+    }
+
+    @Test
+    fun finish_refusedByServer_isRejected_notScheduled_notRetriedAtStart_andCanBeReopened() = runTest {
+        val repo = FakeWorkoutRepository().apply { failWith = WorkoutError.Unknown("bad") }
+        val store = FakeWorkoutDraftStore()
+        val scheduled = mutableListOf<Pair<String, String>>()
+        val finish = FinishWorkoutUseCase(repo, store) { u, c -> scheduled += u to c }
+        assertEquals(FinishResult.Rejected, finish(logged(), 60_000L).getOrThrow())
+        assertTrue(scheduled.isEmpty())
+        assertTrue(store.drafts["u1"]!!.uploadRejected)
+        repo.failWith = null
+        assertNull(finish.retryPending("u1"))
+        assertEquals(1, repo.finishCalls)
+        val reopened = finish.reopenRejected("u1")!!
+        assertNull(reopened.finishedAtMs)
+        assertTrue(!reopened.uploadRejected)
+        assertEquals(reopened, store.drafts["u1"])
+    }
+
+    @Test
     fun sameClientIdTwice_isOneSession() = runTest {
         val repo = FakeWorkoutRepository()
         val draft = logged().copy(finishedAtMs = 60_000L)

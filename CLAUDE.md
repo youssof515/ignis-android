@@ -22,7 +22,7 @@ Kotlin · Jetpack Compose (Material 3) · MVVM · Hilt · Coroutines/Flow · Nav
 ## Map: `app/src/main/java/com/ignis/app/`
 - `IgnisApplication.kt` (Hilt), `MainActivity.kt`
 - `navigation/` — `IgnisNavHost.kt` (all routes), `Routes.kt`, `RootViewModel.kt` + `RootUiState.kt` (role → Coach/Athlete/Welcome), `ProfileErrorScreen.kt`, `TabNavigation.kt`
-- `di/` — `SupabaseModule`, `RepositoryModule` (interface → impl bindings), `DataStoreModule`, `TimeModule`, `TrainingDataModule`
+- `di/` — `SupabaseModule`, `WorkModule`, `RepositoryModule` (interface → impl bindings), `DataStoreModule`, `TimeModule`, `TrainingDataModule`
 - `core/common/` — `Format`, `Initials`, `Log` (debugLog)  (`PerfSwitches`, debug only, arrives with `fix/best-for-jank`)
 - `core/designsystem/` — `Type.kt`; `components/` (GlowButton, GlassCard, IgnisBottomBar, IgnisTextField, RoleCard, GenderCards, StepIndicator…); `firemap/` (BodyMap, BodyMapData, FireBody, FireColors, FireLegend, FlameMeter, PathBounds)
 - `ui/theme/` — `Palettes.kt` (Ember red / Violet / Blend: ALL colors live here), `IgnisTheme`, `ThemeViewModel` (theme from gender, cached per user id), `PaletteAccessors` (`ScreenBackground` arrives with `fix/best-for-jank`)
@@ -35,6 +35,7 @@ Kotlin · Jetpack Compose (Material 3) · MVVM · Hilt · Coroutines/Flow · Nav
 - `domain/training/` — `TrainingDataSource` interface, `TrainingSummaries` (Fire Map week + Celebrate from sessions), `JustFinishedWorkout`
 - `data/remote/` — `SupabaseAuthRepository`, `SupabaseAthleteProfileRepository`, `SupabaseCoachingRepository`, `SupabaseDashboardRepository`, `SupabaseProgramRepository`, `SupabaseWorkoutRepository` (+ `RoleGuardedWorkoutRepository`), `SupabaseTrainingDataSource`
 - `data/local/` — `DataStoreRoleRepository`, `DataStoreThemeCache`, `DataStoreWorkoutDraftStore` (in-progress workout JSON)
+- `data/work/` — `PendingUploadWorker` (thin WorkManager wrapper) + `WorkManagerPendingUploadScheduler`; the logic is `domain/usecase/PendingUploader` (session → role → finish_workout → Uploaded/RetryLater/Rejected)
 - `data/exercise/` — `ExerciseRepository`, `ExerciseDto`, `ExerciseSources`, `ExerciseMediaRepository` (reads `assets/exercise_media/manifest.json`)
 - `data/sample/` — `EmptyTrainingDataSource` (main); `SampleTrainingDataSource` is in `src/debug` only. Per-build fallback: `di/TrainingFallbackModule` in `src/debug` and `src/release` (benchmark uses release)
 - `feature/` — each screen = `XxxScreen` + `XxxViewModel` + `XxxUiState`

@@ -29,3 +29,9 @@ interface WorkoutDraftStore {
     suspend fun save(draft: WorkoutDraft)
     suspend fun clear(userId: String)
 }
+
+
+/** Asks the system to upload a finished-but-pending workout as soon as there is a network (WorkManager). Safe to call again: one job per [clientId]. */
+fun interface PendingUploadScheduler {
+    fun schedule(userId: String, clientId: String)
+}

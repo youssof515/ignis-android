@@ -64,6 +64,8 @@ data class WorkoutDraft(
     val restOfferSet: Int? = null,
     /** Finished on the phone but not on the server yet ("Saved on phone · will upload"). */
     val finishedAtMs: Long? = null,
+    /** The server refused this finished workout for good (validation): it is kept, never retried, and the athlete reviews it. */
+    val uploadRejected: Boolean = false,
     val notes: String = "",
 ) {
     val isPendingUpload: Boolean get() = finishedAtMs != null
@@ -125,6 +127,8 @@ sealed class WorkoutError {
     data object NotAllowed : WorkoutError()
     data object Network : WorkoutError()
     data object TooOld : WorkoutError()
+    /** 5xx: the server had a problem, trying again later may work. */
+    data object Server : WorkoutError()
     data class Unknown(val message: String?) : WorkoutError()
 }
 

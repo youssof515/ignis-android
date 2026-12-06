@@ -97,6 +97,8 @@ data class WorkoutUiState(
     val loadError: String? = null,
     /** After a rest ends: scroll the workout to this exercise (consumed by the screen). */
     val scrollToExercise: Int? = null,
+    /** A finished workout the server refused: the start screen shows "Couldn't upload: tap to review". */
+    val hasRejectedWorkout: Boolean = false,
 )
 
 @HiltViewModel
@@ -150,6 +152,7 @@ class WorkoutViewModel @Inject constructor(
                     prepare(draft)
                     _uiState.update { it.copy(phase = WorkoutPhase.RESUME_PROMPT, draft = draft) }
                 }
+                draft != null && draft.uploadRejected -> _uiState.update { it.copy(phase = WorkoutPhase.START, hasRejectedWorkout = true) }
                 draft != null -> _uiState.update { it.copy(phase = WorkoutPhase.START, message = PENDING_MESSAGE) }
                 autoStartDay > 0 -> startDay(autoStartDay)
                 else -> _uiState.update { it.copy(phase = WorkoutPhase.START) }
@@ -212,6 +215,16 @@ class WorkoutViewModel @Inject constructor(
         }
     }
 
+    /** Tap on "Couldn't upload": the workout opens again so it can be fixed and finished. */
+    fun onReviewRejected() {
+        val uid = userId ?: return
+        viewModelScope.launch {
+            val d = finishWorkout.reopenRejected(uid) ?: return@launch
+            prepare(d)
+            _uiState.update { it.copy(phase = WorkoutPhase.ACTIVE, draft = d, hasRejectedWorkout = false, message = null) }
+        }
+    }
+
     fun onResume() = _uiState.update { it.copy(phase = WorkoutPhase.ACTIVE) }
     fun onDiscardRequest() = _uiState.update { it.copy(confirmDiscard = true) }
     fun onDiscardDismissed() = _uiState.update { it.copy(confirmDiscard = false) }
@@ -220,7 +233,7 @@ class WorkoutViewModel @Inject constructor(
         val uid = userId ?: return
         viewModelScope.launch {
             drafts.clear(uid)
-            _uiState.update { it.copy(confirmDiscard = false, draft = null, phase = WorkoutPhase.START, message = null) }
+            _uiState.update { it.copy(confirmDiscard = false, draft = null, phase = WorkoutPhase.START, message = null, hasRejectedWorkout = false) }
         }
     }
 
@@ -330,10 +343,14 @@ class WorkoutViewModel @Inject constructor(
                 _uiState.update { it.copy(isSaving = false, finishSummary = null, message = "Log at least one set (tap ✓) before finishing") }
                 return@launch
             }
-            val pending = result is FinishResult.Pending
+            val pending = result !is FinishResult.Uploaded
             JustFinishedWorkout.set(uid, celebrate(d, now, pending), pending)
             _uiState.update {
-                it.copy(isSaving = false, finishSummary = null, draft = null, finishedNav = true, message = if (pending) PENDING_MESSAGE else null)
+                it.copy(
+                    isSaving = false, finishSummary = null, draft = null, finishedNav = true,
+                    message = if (result == FinishResult.Pending) PENDING_MESSAGE else null,
+                    hasRejectedWorkout = result == FinishResult.Rejected,
+                )
             }
         }
     }
@@ -365,6 +382,7 @@ class WorkoutViewModel @Inject constructor(
 
     companion object {
         const val PENDING_MESSAGE = "Saved on phone · will upload"
+        const val REJECTED_MESSAGE = "Couldn't upload: tap to review"
         const val BLANK_WEIGHT_MESSAGE = "Enter a weight first, or tap Bodyweight"
     }
 }

@@ -212,3 +212,4 @@ class StartRestButtonTest {
         assertEquals(90, WorkoutDraftEdits.offeredRestSeconds(back))
     }
 }
+

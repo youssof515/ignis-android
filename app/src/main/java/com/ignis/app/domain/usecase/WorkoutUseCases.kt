@@ -9,12 +9,17 @@ import com.ignis.app.domain.model.ProgramDay
 import com.ignis.app.domain.model.ProgramGoal
 import com.ignis.app.domain.model.SuggestionRule
 import com.ignis.app.domain.model.WeightSuggestion
+import com.ignis.app.domain.model.WorkoutError
+import com.ignis.app.domain.model.WorkoutException
 import com.ignis.app.domain.model.WorkoutDraft
 import com.ignis.app.domain.model.WorkoutSession
 import com.ignis.app.domain.progression.LoadAction
 import com.ignis.app.domain.progression.Prescription
 import com.ignis.app.domain.progression.ProgressionConfig
 import com.ignis.app.domain.progression.ProgressionEngine
+import com.ignis.app.domain.repository.AuthRepository
+import com.ignis.app.domain.repository.PendingUploadScheduler
+import com.ignis.app.domain.repository.SessionCheck
 import com.ignis.app.domain.repository.WorkoutDraftStore
 import com.ignis.app.domain.repository.WorkoutRepository
 import com.ignis.app.domain.volume.PerformedSet
@@ -253,7 +258,12 @@ sealed interface FinishResult {
     data class Uploaded(val sessionId: String) : FinishResult
     /** Saved on the phone; it uploads later (same clientId, so never twice). */
     data object Pending : FinishResult
+    /** The server refused it for good (validation, not allowed, too old): kept on the phone and flagged, never retried. */
+    data object Rejected : FinishResult
 }
+
+/** What a background upload attempt says to WorkManager. */
+enum class UploadOutcome { Uploaded, RetryLater, Rejected }
 
 /**
  * Finish = mark the draft finished and SAVE it locally first (nothing can be lost), then upload.
@@ -263,6 +273,7 @@ sealed interface FinishResult {
 class FinishWorkoutUseCase @Inject constructor(
     private val repository: WorkoutRepository,
     private val drafts: WorkoutDraftStore,
+    private val scheduler: PendingUploadScheduler = PendingUploadScheduler { _, _ -> },
 ) {
     suspend operator fun invoke(draft: WorkoutDraft, nowMs: Long): Result<FinishResult> {
         if (draft.doneSets == 0) return Result.failure(IllegalStateException("no done sets"))
@@ -272,20 +283,51 @@ class FinishWorkoutUseCase @Inject constructor(
         return Result.success(upload(finished))
     }
 
-    /** Tries the pending draft of [userId] again (app start, back online). */
+    /** Safety net on app start: tries the pending draft of [userId] again. A rejected one is left alone. */
     suspend fun retryPending(userId: String): FinishResult? {
-        val pending = drafts.load(userId)?.takeIf { it.isPendingUpload } ?: return null
+        val pending = drafts.load(userId)?.takeIf { it.isPendingUpload && !it.uploadRejected } ?: return null
         return upload(pending)
     }
 
+    /** One background attempt (WorkManager worker): the same client_id every time, so never twice. */
+    suspend fun uploadPending(userId: String): UploadOutcome {
+        val pending = drafts.load(userId)?.takeIf { it.isPendingUpload } ?: return UploadOutcome.Uploaded
+        if (pending.uploadRejected) return UploadOutcome.Rejected
+        return when (attempt(pending)) {
+            is FinishResult.Uploaded -> UploadOutcome.Uploaded
+            FinishResult.Pending -> UploadOutcome.RetryLater
+            FinishResult.Rejected -> UploadOutcome.Rejected
+        }
+    }
+
+    /** The athlete opened a rejected workout to fix it: back to an editable draft. */
+    suspend fun reopenRejected(userId: String): WorkoutDraft? {
+        val d = drafts.load(userId)?.takeIf { it.uploadRejected } ?: return null
+        return d.copy(finishedAtMs = null, uploadRejected = false).also { drafts.save(it) }
+    }
+
     private suspend fun upload(draft: WorkoutDraft): FinishResult =
+        attempt(draft).also { if (it == FinishResult.Pending) scheduler.schedule(draft.userId, draft.clientId) }
+
+    private suspend fun attempt(draft: WorkoutDraft): FinishResult =
         repository.finishWorkout(draft).fold(
             onSuccess = { id ->
                 drafts.clear(draft.userId)
                 FinishResult.Uploaded(id)
             },
-            onFailure = { FinishResult.Pending },
+            onFailure = { e ->
+                if (e.isPermanentUploadError()) {
+                    drafts.save(draft.copy(uploadRejected = true))
+                    FinishResult.Rejected
+                } else {
+                    FinishResult.Pending
+                }
+            },
         )
+
+    /** Network and 5xx errors may work later; everything else the server said is final (a 4xx must never loop forever). */
+    private fun Throwable.isPermanentUploadError(): Boolean =
+        (this as? WorkoutException)?.error.let { it != null && it != WorkoutError.Network && it != WorkoutError.Server }
 
     companion object {
         const val SIX_HOURS_MS = 6 * 60 * 60 * 1000L
@@ -343,3 +385,19 @@ fun durationMinutes(startMs: Long, endMs: Long): Int = ((endMs - startMs) / 60_0
 
 /** The clock as epoch milliseconds (one place, so tests can fix it). */
 fun Clock.nowMs(): Long = millis()
+
+/**
+ * One background upload of the workout waiting on the phone, with no Android types (so plain JUnit tests it).
+ * Order: the stored session first (the process may be new, hours later), then the upload (the repository checks the
+ * athlete role), then the outcome. Signed out, another user, a failed refresh, an unknown role and network/5xx errors
+ * are all [UploadOutcome.RetryLater] (the draft stays pending); only a real server refusal is [UploadOutcome.Rejected].
+ */
+class PendingUploader @Inject constructor(
+    private val auth: AuthRepository,
+    private val finishWorkout: FinishWorkoutUseCase,
+) {
+    suspend operator fun invoke(userId: String): UploadOutcome {
+        if (auth.awaitSession(userId) != SessionCheck.READY) return UploadOutcome.RetryLater
+        return finishWorkout.uploadPending(userId)
+    }
+}

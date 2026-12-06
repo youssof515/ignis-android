@@ -13,6 +13,7 @@ import com.ignis.app.domain.model.Gender
 import com.ignis.app.domain.model.UserProfile
 import com.ignis.app.domain.model.UserRole
 import com.ignis.app.domain.repository.AuthRepository
+import com.ignis.app.domain.repository.SessionCheck
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
@@ -27,6 +28,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.shareIn
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -94,6 +96,22 @@ class SupabaseAuthRepository @Inject constructor(
             }
         }
         .shareIn(appScope, SharingStarted.WhileSubscribed(5_000), replay = 1)
+
+    override suspend fun awaitSession(userId: String): SessionCheck {
+        val status = try {
+            kotlinx.coroutines.withTimeoutOrNull(SESSION_WAIT_MS) { client.auth.sessionStatus.first { it !is SessionStatus.Initializing } }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
+        return when (status) {
+            null -> SessionCheck.UNAVAILABLE
+            is SessionStatus.Authenticated -> if (status.session.user?.id == userId) SessionCheck.READY else SessionCheck.SIGNED_OUT
+            is SessionStatus.RefreshFailure -> SessionCheck.UNAVAILABLE
+            else -> SessionCheck.SIGNED_OUT
+        }
+    }
 
     private suspend fun loadProfile(userId: String?): AuthState {
         if (userId == null) return AuthState.SignedOut
@@ -195,3 +213,5 @@ internal fun Throwable.toAuthError(): AuthError {
         else -> AuthError.Unknown(message)
     }
 }
+/** How long a background job waits for the stored session to load (it may refresh the token over the network). */
+private const val SESSION_WAIT_MS = 30_000L

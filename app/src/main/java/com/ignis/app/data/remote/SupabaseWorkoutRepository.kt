@@ -203,6 +203,7 @@ class SupabaseWorkoutRepository @Inject constructor(
         val text = (message ?: "").lowercase()
         return when {
             isNetworkError() || isTransport() -> WorkoutError.Network
+            (this as? io.github.jan.supabase.exceptions.RestException)?.statusCode?.let { it >= 500 } == true -> WorkoutError.Server
             "older than 24 hours" in text -> WorkoutError.TooOld
             "42501" in text || "not_allowed" in text || "row-level security" in text || "permission denied" in text -> WorkoutError.NotAllowed
             else -> WorkoutError.Unknown(message)
@@ -225,8 +226,13 @@ class RoleGuardedWorkoutRepository(
             .let { (it as? AuthState.SignedIn)?.profile?.role }
     })
 
+    // No role yet (profile not loaded, offline, signed out) is "can't tell now", never a refusal: the upload stays pending.
     private suspend fun <T> athleteOnly(block: suspend () -> Result<T>): Result<T> =
-        if (currentRole() == UserRole.ATHLETE) block() else Result.failure(WorkoutException(WorkoutError.NotAllowed))
+        when (currentRole()) {
+            UserRole.ATHLETE -> block()
+            null -> Result.failure(WorkoutException(WorkoutError.Network))
+            else -> Result.failure(WorkoutException(WorkoutError.NotAllowed))
+        }
 
     override suspend fun finishWorkout(draft: WorkoutDraft) = athleteOnly { inner.finishWorkout(draft) }
     override suspend fun deleteWorkout(id: String) = athleteOnly { inner.deleteWorkout(id) }
