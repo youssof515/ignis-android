@@ -45,5 +45,13 @@ Context: on the Samsung A12 (low-end, 60 Hz) Best For went from 100 % janky / 44
 
 ## Progress (Mission 12)
 
-- **Manual check still open**: the Celebrate "NEW PR!" cards after a real record-beating workout (online and offline); covered by unit tests only.
 - **Trend x axis is the n-th workout, not calendar days** (evenly spaced points).
+
+## Before Play Store → manual checks (Mission 12 leftovers)
+
+- Trend chart: tap a point → tooltip (date, top set, e1RM); only the chips, legend and list were checked on the phone.
+- Empty states on a brand-new athlete (retest1): Progress with no workouts / no weights.
+- Font scale 1.3 on Progress and the trend panel.
+- New PR cards offline (Finish in airplane mode → compares against the cached records).
+- violet1: records/trend and body-weight card (parity table ⏳ cells).
+- Celebrate shows weights with one decimal (13.8 kg for 13.75 kg), while "Personal bests" shows 13.75: pick one format.

@@ -92,6 +92,6 @@ Same screen for every athlete; only the palette changes. Charts use the palette 
 |---|---|---|
 | Fire Map → "My progress" button | ✅ | ✅ |
 | Weekly volume (8 weeks, this week highlighted) | ✅ | ✅ |
-| Personal records (+ NEW badge) and per-exercise trend | ✅ | ✅ |
-| Body-weight chart (90 days) | ✅ | ✅ |
-| Empty state (no workouts / no weights) | ✅ | ✅ |
+| Personal records (+ NEW badge) and per-exercise trend | ✅ | ⏳ |
+| Body-weight chart (90 days) | ✅ | ⏳ |
+| Empty state (no workouts / no weights) | ⏳ | ⏳ |
