@@ -9,19 +9,17 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
-// Secrets live in local.properties (never in source). The build fails early if they are missing.
+// Secrets live in local.properties (never in source). Fallback order: local.properties, then environment variables,
+// then a harmless placeholder so CI and fresh clones can build and run unit tests (the app just can't reach a backend).
 val localProperties = Properties().apply {
     val file = rootProject.file("local.properties")
     if (file.exists()) file.inputStream().use { load(it) }
 }
 
-fun requireLocalProperty(name: String): String =
+fun configValue(name: String, placeholder: String): String =
     localProperties.getProperty(name)?.takeIf { it.isNotBlank() }
-        ?: throw GradleException(
-            "Missing '$name' in local.properties. Add these two lines to local.properties:\n" +
-                "SUPABASE_URL=https://<your-project-ref>.supabase.co\n" +
-                "SUPABASE_ANON_KEY=<your-anon-public-key>",
-        )
+        ?: providers.environmentVariable(name).orNull?.takeIf { it.isNotBlank() }
+        ?: placeholder
 
 android {
     namespace = "com.ignis.app"
@@ -35,8 +33,8 @@ android {
         versionCode = 1
         versionName = "0.1.0"
 
-        buildConfigField("String", "SUPABASE_URL", "\"${requireLocalProperty("SUPABASE_URL")}\"")
-        buildConfigField("String", "SUPABASE_ANON_KEY", "\"${requireLocalProperty("SUPABASE_ANON_KEY")}\"")
+        buildConfigField("String", "SUPABASE_URL", "\"${configValue("SUPABASE_URL", "https://example.invalid")}\"")
+        buildConfigField("String", "SUPABASE_ANON_KEY", "\"${configValue("SUPABASE_ANON_KEY", "ci-placeholder")}\"")
     }
 
     buildTypes {

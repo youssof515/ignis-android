@@ -1,0 +1,60 @@
+name: Android CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: android-ci-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # Placeholders only: unit tests use fakes and never reach the network. No real keys in CI.
+      SUPABASE_URL: https://example.invalid
+      SUPABASE_ANON_KEY: ci-placeholder
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Build and unit tests
+        run: ./gradlew assembleDebug testDebugUnitTest --stacktrace
+
+      - name: Test summary
+        if: always()
+        run: |
+          shopt -s globstar nullglob
+          total=0; failed=0; skipped=0
+          for f in app/build/test-results/**/*.xml; do
+            head -n 3 "$f" | grep -o '<testsuite [^>]*>' | head -1 > /tmp/ts.txt || true
+            t=$(grep -o ' tests="[0-9]*"' /tmp/ts.txt | grep -o '[0-9]*' || echo 0)
+            fl=$(grep -o ' failures="[0-9]*"' /tmp/ts.txt | grep -o '[0-9]*' || echo 0)
+            er=$(grep -o ' errors="[0-9]*"' /tmp/ts.txt | grep -o '[0-9]*' || echo 0)
+            sk=$(grep -o ' skipped="[0-9]*"' /tmp/ts.txt | grep -o '[0-9]*' || echo 0)
+            total=$((total + ${t:-0})); failed=$((failed + ${fl:-0} + ${er:-0})); skipped=$((skipped + ${sk:-0}))
+          done
+          echo "Unit tests: $((total - failed - skipped)) passed, $failed failed, $skipped skipped ($total total)" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: |
+            app/build/reports/tests/
+            app/build/test-results/
+          retention-days: 7
