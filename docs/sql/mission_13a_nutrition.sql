@@ -362,7 +362,7 @@ set search_path = ''
 as $$
     with q as (
         select lower(btrim(coalesce(p_q, '')))                                                   as t,
-               replace(replace(replace(lower(btrim(coalesce(p_q, ''))), '\', '\'), '%', '\%'), '_', '\_') as e
+               replace(replace(replace(lower(btrim(coalesce(p_q, ''))), '\', '\\'), '%', '\%'), '_', '\_') as e
     )
     select f.*
       from public.foods f, q
@@ -427,3 +427,4 @@ notify pgrst, 'reload schema';
 --
 -- search_foods: select name from public.search_foods('%a');  -- only names containing a literal "%a" (none), not everything with an a
 --               select name from public.search_foods('%%');   -- 0 rows;  search_foods('_x') does not match every 2-letter name
+--               select * from public.search_foods('ab\');   -- no error, 0 rows (a trailing backslash is escaped)
