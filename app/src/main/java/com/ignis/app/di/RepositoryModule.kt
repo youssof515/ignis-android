@@ -77,4 +77,12 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindRecordsCache(impl: com.ignis.app.data.local.DataStoreRecordsCache): com.ignis.app.domain.repository.RecordsCache
+
+    @Binds
+    @Singleton
+    abstract fun bindNutritionRepository(impl: com.ignis.app.data.remote.SupabaseNutritionRepository): com.ignis.app.domain.repository.NutritionRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindFoodLogStore(impl: com.ignis.app.data.local.DataStoreFoodLogStore): com.ignis.app.domain.repository.FoodLogStore
 }

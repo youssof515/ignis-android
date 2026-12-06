@@ -45,7 +45,7 @@ private data class AthleteTab(val route: Any, val item: BottomItem)
 private val athleteTabs = listOf(
     AthleteTab(AthleteToday, BottomItem("Today", Icons.Outlined.Today)),
     AthleteTab(AthleteWorkout, BottomItem("Workout", Icons.Outlined.FitnessCenter)),
-    AthleteTab(AthleteNutrition, BottomItem("Nutrition", Icons.Outlined.Restaurant)),
+    AthleteTab(AthleteNutrition, BottomItem("Food", Icons.Outlined.Restaurant)),
     AthleteTab(AthleteProgress, BottomItem("Progress", Icons.Outlined.ShowChart)),
     AthleteTab(AthleteProfile, BottomItem("Profile", Icons.Outlined.Person)),
 )
@@ -83,6 +83,8 @@ fun AthleteShellScreen(
         athleteTabs.indexOfFirst { it.route == AthleteWorkout }
     } else if (destination?.hasRoute<com.ignis.app.navigation.WorkoutHistory>() == true || destination?.hasRoute<com.ignis.app.navigation.WorkoutDetail>() == true) {
         athleteTabs.indexOfFirst { it.route == AthleteProfile }
+    } else if (destination?.hasRoute<com.ignis.app.navigation.FoodAdd>() == true) {
+        athleteTabs.indexOfFirst { it.route == AthleteNutrition }
     } else if (destination?.hasRoute<AthleteWorkoutComplete>() == true) {
         athleteTabs.indexOfFirst { it.route == AthleteToday }
     } else {
@@ -124,7 +126,14 @@ fun AthleteShellScreen(
             composable<com.ignis.app.navigation.WorkoutDetail> {
                 com.ignis.app.feature.athlete.workout.WorkoutDetailRoute(onBack = { navController.popBackStack() })
             }
-            composable<AthleteNutrition> { ComingSoonScreen("Nutrition") }
+            composable<AthleteNutrition> {
+                com.ignis.app.feature.athlete.nutrition.FoodRoute(
+                    onAddFood = { date, meal -> navController.navigate(com.ignis.app.navigation.FoodAdd(date.toString(), meal.serverValue)) },
+                )
+            }
+            composable<com.ignis.app.navigation.FoodAdd> {
+                com.ignis.app.feature.athlete.nutrition.AddFoodRoute(onBack = { navController.popBackStack() })
+            }
             composable<AthleteProgress> {
                 FireMapRoute(
                     onOpenBestFor = { navController.navigate(BestFor(it)) },

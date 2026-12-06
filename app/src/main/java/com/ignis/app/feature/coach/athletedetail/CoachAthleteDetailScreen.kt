@@ -77,6 +77,7 @@ fun CoachAthleteDetailRoute(onOpenWorkout: (String) -> Unit = {}, viewModel: Coa
         com.ignis.app.feature.athlete.workout.RecentWorkoutsCardRoute(onOpen = onOpenWorkout)
         },
         progressTab = { com.ignis.app.feature.athlete.progress.CoachProgressTab() },
+        nutritionTab = { com.ignis.app.feature.coach.nutrition.CoachNutritionTab() },
     )
 }
 
@@ -87,6 +88,7 @@ fun CoachAthleteDetailScreen(
     onRetry: () -> Unit,
     programCard: @Composable () -> Unit = {},
     progressTab: @Composable () -> Unit = {},
+    nutritionTab: @Composable () -> Unit = {},
 ) {
     val scroll = rememberScrollState()
     var tab by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
@@ -102,13 +104,19 @@ fun CoachAthleteDetailScreen(
             InitialsAvatar(uiState.name, size = 56.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(uiState.name, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground)
-                Pill("View only")
+                Pill(if (tab == 2) "Targets editable" else "View only")
             }
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            com.ignis.app.core.designsystem.components.ChoiceChip("Overview", selected = tab == 0, onClick = { tab = 0 })
-            com.ignis.app.core.designsystem.components.ChoiceChip("Progress", selected = tab == 1, onClick = { tab = 1 })
+            com.ignis.app.core.designsystem.components.FilterPill("Overview", selected = tab == 0, onClick = { tab = 0 })
+            com.ignis.app.core.designsystem.components.FilterPill("Progress", selected = tab == 1, onClick = { tab = 1 })
+            com.ignis.app.core.designsystem.components.FilterPill("Nutrition", selected = tab == 2, onClick = { tab = 2 })
+        }
+
+        if (tab == 2) {
+            nutritionTab()
+            return@Column
         }
 
         if (tab == 1) {
