@@ -35,3 +35,11 @@ import kotlinx.serialization.Serializable
 @Serializable data object AthleteProgress
 @Serializable data object AthleteProfile
 @Serializable data object AthleteWorkoutComplete
+/** Starts the workout of program day [dayIndex] at once (Today's "Start workout"). */
+@Serializable data class StartWorkout(val dayIndex: Int)
+/** The exercise picker in pick mode for the running workout. */
+@Serializable data object WorkoutExercisePicker
+@Serializable data object WorkoutHistory
+@Serializable data class WorkoutDetail(val sessionId: String)
+/** Coach: one athlete's session, read-only (no delete). */
+@Serializable data class CoachWorkoutDetail(val sessionId: String, val readOnly: Boolean = true)

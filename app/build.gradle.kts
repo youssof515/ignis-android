@@ -40,13 +40,8 @@ android {
     }
 
     buildTypes {
-        debug {
-            // Mission 11 replaces the sample data with real workout logs.
-            buildConfigField("boolean", "USE_SAMPLE_TRAINING_DATA", "true")
-        }
         release {
             isMinifyEnabled = false
-            buildConfigField("boolean", "USE_SAMPLE_TRAINING_DATA", "false")
         }
         // Performance measurement only: release code, not debuggable, signed with the debug key so it installs.
         create("benchmark") {
@@ -57,6 +52,8 @@ android {
             isProfileable = true
         }
     }
+    // The benchmark build is release code, so it uses the release-only sources (no sample data).
+    sourceSets.getByName("benchmark").java.srcDir("src/release/java")
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -83,6 +80,8 @@ dependencies {
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.hilt.android)
     implementation(libs.androidx.hilt.navigation.compose)
+    implementation(libs.androidx.hilt.work)
+    implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.coil.compose)
@@ -92,6 +91,7 @@ dependencies {
     implementation(libs.supabase.postgrest)
     implementation(libs.ktor.client.android)
     ksp(libs.hilt.compiler)
+    ksp(libs.androidx.hilt.compiler)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)

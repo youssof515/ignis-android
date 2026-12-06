@@ -47,7 +47,7 @@ import com.ignis.app.feature.profile.label
 import java.time.LocalDate
 
 @Composable
-fun AthleteProfileRoute(onOpenSettings: () -> Unit = {}, viewModel: AthleteProfileViewModel = hiltViewModel()) {
+fun AthleteProfileRoute(onOpenSettings: () -> Unit = {}, onOpenWorkouts: () -> Unit = {}, viewModel: AthleteProfileViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.onScreenShown() }
     AthleteProfileScreen(
@@ -55,6 +55,7 @@ fun AthleteProfileRoute(onOpenSettings: () -> Unit = {}, viewModel: AthleteProfi
         viewModel = viewModel,
         today = viewModel.today,
         onOpenSettings = onOpenSettings,
+        onOpenWorkouts = onOpenWorkouts,
     )
 }
 
@@ -64,6 +65,7 @@ fun AthleteProfileScreen(
     viewModel: AthleteProfileViewModel,
     today: LocalDate,
     onOpenSettings: () -> Unit = {},
+    onOpenWorkouts: () -> Unit = {},
 ) {
     var showLicenses by remember { mutableStateOf(false) }
     Column(
@@ -91,6 +93,7 @@ fun AthleteProfileScreen(
         }
 
         if (!uiState.isEditing) {
+            OutlineGlassButton("Workouts", onClick = onOpenWorkouts, modifier = Modifier.fillMaxWidth(0.5f))
             OutlineGlassButton("Settings", onClick = onOpenSettings, modifier = Modifier.fillMaxWidth(0.5f))
             OutlineGlassButton("Sign out", onClick = viewModel::onSignOutClick, modifier = Modifier.fillMaxWidth(0.5f))
         }

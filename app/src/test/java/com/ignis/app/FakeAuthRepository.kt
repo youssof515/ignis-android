@@ -43,6 +43,16 @@ class FakeAuthRepository : AuthRepository {
         refreshCalls++
     }
 
+    var sessionCheck: com.ignis.app.domain.repository.SessionCheck = com.ignis.app.domain.repository.SessionCheck.READY
+    val sessionChecks = mutableListOf<String>()
+    /** When set, awaitSession suspends until it is completed (the stored session is still loading). */
+    var sessionGate: kotlinx.coroutines.CompletableDeferred<com.ignis.app.domain.repository.SessionCheck>? = null
+
+    override suspend fun awaitSession(userId: String): com.ignis.app.domain.repository.SessionCheck {
+        sessionChecks += userId
+        return sessionGate?.await() ?: sessionCheck
+    }
+
     override suspend fun signOut() {
         state.value = AuthState.SignedOut
     }

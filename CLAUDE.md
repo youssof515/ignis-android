@@ -22,7 +22,7 @@ Kotlin · Jetpack Compose (Material 3) · MVVM · Hilt · Coroutines/Flow · Nav
 ## Map: `app/src/main/java/com/ignis/app/`
 - `IgnisApplication.kt` (Hilt), `MainActivity.kt`
 - `navigation/` — `IgnisNavHost.kt` (all routes), `Routes.kt`, `RootViewModel.kt` + `RootUiState.kt` (role → Coach/Athlete/Welcome), `ProfileErrorScreen.kt`, `TabNavigation.kt`
-- `di/` — `SupabaseModule`, `RepositoryModule` (interface → impl bindings), `DataStoreModule`, `TimeModule`, `TrainingDataModule`
+- `di/` — `SupabaseModule`, `WorkModule`, `RepositoryModule` (interface → impl bindings), `DataStoreModule`, `TimeModule`, `TrainingDataModule`
 - `core/common/` — `Format`, `Initials`, `Log` (debugLog)  (`PerfSwitches`, debug only, arrives with `fix/best-for-jank`)
 - `core/designsystem/` — `Type.kt`; `components/` (GlowButton, GlassCard, IgnisBottomBar, IgnisTextField, RoleCard, GenderCards, StepIndicator…); `firemap/` (BodyMap, BodyMapData, FireBody, FireColors, FireLegend, FlameMeter, PathBounds)
 - `ui/theme/` — `Palettes.kt` (Ember red / Violet / Blend: ALL colors live here), `IgnisTheme`, `ThemeViewModel` (theme from gender, cached per user id), `PaletteAccessors` (`ScreenBackground` arrives with `fix/best-for-jank`)
@@ -30,16 +30,17 @@ Kotlin · Jetpack Compose (Material 3) · MVVM · Hilt · Coroutines/Flow · Nav
 - `domain/model/` — UserRole, Gender, UserProfile, AuthState, AuthError, AthleteProfile(+Draft), ProfileEnums, WeightEntry, CoachDashboard, LinkedPerson, LinkError, Exercise, Equipment, Program models
 - `domain/repository/` — interfaces: Auth, AthleteProfile, Coaching, Dashboard, Role, ThemeCache, Program
 - `domain/usecase/` — one class per action (SignIn/Up/Out, invites, profile, weight, NetworkRetry, Program use cases…)
-- `domain/volume/` — `VolumeEngine` (weekly volume per muscle/region), `FireLevel`, `Muscle`, `MuscleRegion`, `VolumeModels`, `RegionTipUseCase` (see `docs/VOLUME_ENGINE.md`)
+- `domain/volume/` — `VolumeEngine` (weekly volume per muscle/region), `WeeklyTargets` + `WeeklyFireLevels` (THE sets → Fire Map formula, used by the program preview and the Fire Map), `FireLevel`, `Muscle`, `MuscleRegion`, `VolumeModels`, `RegionTipUseCase` (see `docs/VOLUME_ENGINE.md`)
 - `domain/progression/` — `ProgressionEngine` (next weight after done/failed sets), `Formulas`, models
-- `domain/training/` — `TrainingDataSource` interface
-- `data/remote/` — `SupabaseAuthRepository`, `SupabaseAthleteProfileRepository`, `SupabaseCoachingRepository`, `SupabaseDashboardRepository`, `SupabaseProgramRepository`
-- `data/local/` — `DataStoreRoleRepository`, `DataStoreThemeCache`
+- `domain/training/` — `TrainingDataSource` interface, `TrainingSummaries` (Fire Map week + Celebrate from sessions), `JustFinishedWorkout`
+- `data/remote/` — `SupabaseAuthRepository`, `SupabaseAthleteProfileRepository`, `SupabaseCoachingRepository`, `SupabaseDashboardRepository`, `SupabaseProgramRepository`, `SupabaseWorkoutRepository` (+ `RoleGuardedWorkoutRepository`), `SupabaseTrainingDataSource`
+- `data/local/` — `DataStoreRoleRepository`, `DataStoreThemeCache`, `DataStoreWorkoutDraftStore` (in-progress workout JSON)
+- `data/work/` — `PendingUploadWorker` (thin WorkManager wrapper) + `WorkManagerPendingUploadScheduler`; the logic is `domain/usecase/PendingUploader` (session → role → finish_workout → Uploaded/RetryLater/Rejected)
 - `data/exercise/` — `ExerciseRepository`, `ExerciseDto`, `ExerciseSources`, `ExerciseMediaRepository` (reads `assets/exercise_media/manifest.json`)
-- `data/sample/` — `SampleTrainingDataSource`
+- `data/sample/` — `EmptyTrainingDataSource` (main); `SampleTrainingDataSource` is in `src/debug` only. Per-build fallback: `di/TrainingFallbackModule` in `src/debug` and `src/release` (benchmark uses release)
 - `feature/` — each screen = `XxxScreen` + `XxxViewModel` + `XxxUiState`
   - `welcome/`, `auth/` (signin, signup, gender, AuthMessages)
-  - `athlete/` — `AthleteShell` (tabs), `onboarding/`, `today/` (+ My program card), `progress/` (FireMap), `workout/` (WorkoutComplete), `profile/`
+  - `athlete/` — `AthleteShell` (tabs), `onboarding/`, `today/` (+ My program card, Start workout), `progress/` (FireMap), `workout/` (WorkoutScreen + WorkoutViewModel, WorkoutHistory (history, session detail, coach Recent workouts), WorkoutComplete), `profile/`
   - `coach/` — `CoachShell` (tabs), `home/` (dashboard), `athletes/` (list + invites), `athletedetail/`, `training/` (programs list, editor, assign sheet)
   - `exercises/` — BestFor, ExerciseCard, ExerciseMovePanel, ExercisePicker (also pick mode), ExerciseRow, ViewModels
   - `profile/` (shared form), `settings/` (About → Credits), `credits/`, `link/`
@@ -52,10 +53,10 @@ Fakes at the root: `FakeAuthRepository`, `FakeAthleteProfileRepository`, `FakeCo
 `app/src/main/assets/` — `body/` (body_paths male/female JSON), `exercise_media/{male,female}/<slug>_start|end.webp` + `manifest.json`, `THIRD_PARTY_NOTICES.md`.
 
 ## Database (Supabase, project opqrtfikvgghsaaxaxfe)
-Tables: profiles, athlete_profiles, body_measurements, coach_athletes, invites, exercises, exercise_muscles, exercise_regions, programs, program_days, program_exercises, program_assignments. RPCs: accept_invite, create_invite, remove_link, coach_dashboard, set_my_gender, assign_program, end_assignment. SQL files in `docs/sql/` — write them, never run them.
+Tables: profiles, athlete_profiles, body_measurements, coach_athletes, invites, exercises, exercise_muscles, exercise_regions, programs, program_days, program_exercises, program_assignments. RPCs: accept_invite, create_invite, remove_link, coach_dashboard, set_my_gender, assign_program, end_assignment, save_program, finish_workout, delete_workout. Workout tables: workout_sessions, workout_sets (writes only via RPCs). SQL files in `docs/sql/` — write them, never run them.
 
 ## Docs
 `docs/parity.md` (male/female parity), `docs/TODO.md` (known debt), `docs/VOLUME_ENGINE.md`, `docs/DATABASE_REVIEW.md`, `docs/MASTER_PROMPT_claude_project.md`.
 
 ## Status
-Done: missions 1–10 + 10-fix, DB review fixes. In progress: `fix/best-for-jank`. Next: Mission 11 (workout logger).
+Done: missions 1–10 + 10-fix, DB review fixes. In progress: `fix/best-for-jank`. Mission 11 (workout logger + 11c rest, `feature/mission-11`, PR #4) awaiting acceptance.

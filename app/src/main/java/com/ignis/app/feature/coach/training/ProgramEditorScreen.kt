@@ -308,12 +308,12 @@ private fun ExerciseEditSheet(draft: ExerciseEditDraft, onChange: (ExerciseEditD
 
 /** The week's planned volume on the Fire Map, in the coach's palette and the coach's own body. */
 @Composable
-private fun VolumePreviewSheet(preview: ProgramVolumePreviewUseCase.Preview, gender: Gender?) {
+private fun VolumePreviewSheet(preview: com.ignis.app.domain.volume.WeeklyFireLevels.Result, gender: Gender?) {
     var view by remember { mutableStateOf(FireBodyView.FRONT) }
     Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("WEEKLY VOLUME PREVIEW", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
         Text(
-            "Planned sets per muscle against ${ProgramVolumePreviewUseCase.DEFAULT_WEEKLY_SET_TARGET.toInt()} sets a week.",
+            "Planned sets per muscle against this goal's weekly target.",
             style = MaterialTheme.typography.bodyMedium,
             color = TextSecondary,
         )

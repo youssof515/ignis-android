@@ -13,6 +13,7 @@ import com.ignis.app.domain.model.Gender
 import com.ignis.app.domain.model.UserProfile
 import com.ignis.app.domain.model.UserRole
 import com.ignis.app.domain.repository.AuthRepository
+import com.ignis.app.domain.repository.SessionCheck
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
@@ -27,6 +28,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.shareIn
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -60,19 +62,56 @@ class SupabaseAuthRepository @Inject constructor(
 
     // While the profile of a signed-in user is loading the state is Loading, so the app shows its splash and never guesses a screen.
     @OptIn(ExperimentalCoroutinesApi::class)
+    /** The last state sent, so a token refresh for the SAME user never resets the app (navigation, workout screen). */
+    @Volatile private var lastSent: AuthState? = null
+
     override val authState: Flow<AuthState> = combine(client.auth.sessionStatus, profileRefresh) { status, _ -> status }
         .transformLatest { status ->
-            when (status) {
-                is SessionStatus.Initializing -> emit(AuthState.Loading)
-                is SessionStatus.NotAuthenticated -> emit(AuthState.SignedOut)
-                is SessionStatus.RefreshFailure -> emit(AuthState.SignedOut)
+            val last = lastSent
+            val state: AuthState? = when (status) {
+                is SessionStatus.Initializing -> AuthState.Loading
+                is SessionStatus.NotAuthenticated -> AuthState.SignedOut
+                // A failed token refresh (offline): the session is kept and retried by supabase-kt. Keep the current
+                // screen; signing the user out here would throw an offline athlete out of a running workout.
+                is SessionStatus.RefreshFailure -> if (last is AuthState.SignedIn) null else AuthState.SignedOut
                 is SessionStatus.Authenticated -> {
-                    emit(AuthState.Loading)
-                    emit(loadProfile(status.session.user?.id))
+                    val userId = status.session.user?.id
+                    val sameUser = last is AuthState.SignedIn && last.profile.id == userId
+                    if (sameUser) {
+                        // Token refresh / profile refresh for the same user: reload quietly, keep the screen.
+                        // If the quiet reload fails (offline), keep the profile we already have.
+                        loadProfile(userId).takeIf { it is AuthState.SignedIn } ?: last
+                    } else {
+                        // New sign-in or another account: show the splash until its profile is loaded.
+                        lastSent = AuthState.Loading
+                        emit(AuthState.Loading)
+                        loadProfile(userId)
+                    }
                 }
+            }
+            // Only real changes go out: the same signed-in profile again changes nothing on screen.
+            if (state != null && state != lastSent) {
+                lastSent = state
+                emit(state)
             }
         }
         .shareIn(appScope, SharingStarted.WhileSubscribed(5_000), replay = 1)
+
+    override suspend fun awaitSession(userId: String): SessionCheck {
+        val status = try {
+            kotlinx.coroutines.withTimeoutOrNull(SESSION_WAIT_MS) { client.auth.sessionStatus.first { it !is SessionStatus.Initializing } }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
+        return when (status) {
+            null -> SessionCheck.UNAVAILABLE
+            is SessionStatus.Authenticated -> if (status.session.user?.id == userId) SessionCheck.READY else SessionCheck.SIGNED_OUT
+            is SessionStatus.RefreshFailure -> SessionCheck.UNAVAILABLE
+            else -> SessionCheck.SIGNED_OUT
+        }
+    }
 
     private suspend fun loadProfile(userId: String?): AuthState {
         if (userId == null) return AuthState.SignedOut
@@ -174,3 +213,5 @@ internal fun Throwable.toAuthError(): AuthError {
         else -> AuthError.Unknown(message)
     }
 }
+/** How long a background job waits for the stored session to load (it may refresh the token over the network). */
+private const val SESSION_WAIT_MS = 30_000L

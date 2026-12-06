@@ -41,6 +41,7 @@ import com.ignis.app.domain.model.LinkedPerson
 fun AthleteTodayRoute(
     onPreviewWorkoutComplete: () -> Unit = {},
     onOpenExercise: (String) -> Unit = {},
+    onStartWorkout: (Int) -> Unit = {},
     viewModel: AthleteTodayViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -54,7 +55,7 @@ fun AthleteTodayRoute(
         onSaveWeightClick = viewModel::onSaveWeightClick,
         onEditWeightClick = viewModel::onEditWeightClick,
         onPreviewWorkoutComplete = onPreviewWorkoutComplete,
-        programCard = { com.ignis.app.feature.coach.training.MyProgramCardRoute(onOpenExercise, refreshKey = uiState.coach?.id) },
+        programCard = { com.ignis.app.feature.coach.training.MyProgramCardRoute(onOpenExercise, onStartWorkout = onStartWorkout, refreshKey = uiState.coach?.id) },
     )
 }
 

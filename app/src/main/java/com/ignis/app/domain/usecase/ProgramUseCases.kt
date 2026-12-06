@@ -6,7 +6,12 @@ import com.ignis.app.domain.model.Program
 import com.ignis.app.domain.model.ProgramAssignment
 import com.ignis.app.domain.model.ProgramDay
 import com.ignis.app.domain.repository.ProgramRepository
+import com.ignis.app.domain.volume.ExerciseMuscles
 import com.ignis.app.domain.volume.FireLevel
+import com.ignis.app.domain.volume.PerformedSet
+import com.ignis.app.domain.volume.SetType
+import com.ignis.app.domain.volume.WeeklyFireLevels
+import com.ignis.app.domain.volume.WeeklyTargets
 import com.ignis.app.domain.volume.Muscle
 import com.ignis.app.domain.volume.MuscleRegion
 import java.time.LocalDate
@@ -130,37 +135,37 @@ class GetAssignedProgramUseCase @Inject constructor(private val repository: Prog
 // ---------------------------------------------------------------- volume preview
 
 /**
- * Weekly planned volume of a program, as Fire Map levels.
- * Region volume = sum over every exercise of every day of  sets x region coefficient, where the coefficient comes
- * from the exercise's region level (4 = 1.0, 3 = 0.75, 2 = 0.5, 1 = 0.25, [Exercise.levelToCoefficient]).
- * A region's level is [FireLevel.ofRegion] against [weeklySetTarget] sets per muscle, split over the muscle's regions.
+ * Weekly planned volume of a program, as Fire Map levels: the SAME formula as the athlete's Fire Map
+ * ([WeeklyFireLevels] = [VolumeEngine] region volume vs [WeeklyTargets] for the program's goal).
+ * Every planned set counts as one working set done this week, so a week done exactly as planned lights the
+ * athlete's Fire Map like this preview.
  */
 class ProgramVolumePreviewUseCase @Inject constructor() {
 
-    data class Preview(val regionVolume: Map<MuscleRegion, Double>, val regionLevels: Map<MuscleRegion, FireLevel>) {
-        /** For FireBody: region -> level 0..4, lit regions only. */
-        val bodyLevels: Map<MuscleRegion, Int> get() = regionLevels.filterValues { it.level > 0 }.mapValues { it.value.level }
-    }
+    private val levels = WeeklyFireLevels()
 
-    operator fun invoke(program: Program, weeklySetTarget: Double = DEFAULT_WEEKLY_SET_TARGET): Preview {
-        val volume = HashMap<MuscleRegion, Double>()
-        program.days.flatMap { it.exercises }.forEach { pe ->
-            pe.exercise.regionsByLevel.forEach { (region, level) ->
-                volume[region] = (volume[region] ?: 0.0) + pe.sets * Exercise.levelToCoefficient(level)
-            }
-        }
-        val levels = MuscleRegion.entries.associateWith { region ->
-            FireLevel.ofRegion(region, volume[region] ?: 0.0, weeklySetTarget)
-        }
-        return Preview(volume, levels)
+    operator fun invoke(program: Program): WeeklyFireLevels.Result {
+        val (sets, exercises) = plannedWeek(program, PREVIEW_WEEK)
+        return levels(sets, exercises, PREVIEW_WEEK, WeeklyTargets.forGoal(program.goal))
     }
 
     companion object {
-        /** Planned direct sets per muscle per week that count as "on fire". */
-        const val DEFAULT_WEEKLY_SET_TARGET = 10.0
+        /** Any Monday: the preview has no calendar, it only needs every set inside one engine week. */
+        private val PREVIEW_WEEK: LocalDate = LocalDate.of(2024, 1, 1)
+
+        /** The program's week as performed working sets (one per planned set) and the exercises' muscles. */
+        fun plannedWeek(program: Program, weekStart: LocalDate): Pair<List<PerformedSet>, List<ExerciseMuscles>> {
+            val all = program.days.flatMap { it.exercises }
+            val sets = all.flatMap { pe ->
+                List(pe.sets.coerceAtLeast(0)) {
+                    PerformedSet(exerciseId = pe.exercise.id, date = weekStart, setType = SetType.WORKING, reps = pe.repsMax, loadKg = 0.0, rir = null)
+                }
+            }
+            val exercises = all.map { it.exercise }.distinctBy { it.id }.map { it.toExerciseMuscles() }
+            return sets to exercises
+        }
     }
 }
-
 // ---------------------------------------------------------------- today
 
 /** What a program asks for on one date. */

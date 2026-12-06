@@ -66,10 +66,13 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 @Composable
-fun CoachAthleteDetailRoute(viewModel: CoachAthleteDetailViewModel = hiltViewModel()) {
+fun CoachAthleteDetailRoute(onOpenWorkout: (String) -> Unit = {}, viewModel: CoachAthleteDetailViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.onScreenShown() }
-    CoachAthleteDetailScreen(uiState, onRetry = viewModel::onScreenShown, programCard = { com.ignis.app.feature.coach.training.AthleteProgramCardRoute() })
+    CoachAthleteDetailScreen(uiState, onRetry = viewModel::onScreenShown, programCard = {
+        com.ignis.app.feature.coach.training.AthleteProgramCardRoute()
+        com.ignis.app.feature.athlete.workout.RecentWorkoutsCardRoute(onOpen = onOpenWorkout)
+    })
 }
 
 /** View only: nothing on this screen can change data. */

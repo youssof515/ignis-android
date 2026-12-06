@@ -56,18 +56,20 @@ import kotlinx.coroutines.launch
 @Composable
 fun MyProgramCardRoute(
     onOpenExercise: (String) -> Unit,
+    /** dayIndex to start, or -1 to choose a day (rest day "Train anyway"). */
+    onStartWorkout: (Int) -> Unit = {},
     /** Reloads when this changes (for example the athlete just linked a coach). */
     refreshKey: Any? = null,
     viewModel: AthleteTodayProgramViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(refreshKey) { viewModel.onScreenShown() }
-    MyProgramCard(state, onOpenExercise, viewModel::onRetry)
+    MyProgramCard(state, onOpenExercise, viewModel::onRetry, onStartWorkout)
 }
 
 /** Hidden draws nothing (no spinner blocking Today). */
 @Composable
-fun MyProgramCard(state: ProgramCardState, onOpenExercise: (String) -> Unit, onRetry: () -> Unit) {
+fun MyProgramCard(state: ProgramCardState, onOpenExercise: (String) -> Unit, onRetry: () -> Unit, onStartWorkout: (Int) -> Unit = {}) {
     when (state) {
         ProgramCardState.Hidden -> Unit
         ProgramCardState.RetryLine -> RetryLine("Couldn't load your program", onRetry)
@@ -93,7 +95,8 @@ fun MyProgramCard(state: ProgramCardState, onOpenExercise: (String) -> Unit, onR
                 ProgramToday.Finished -> Text("Program finished. Ask your coach for the next one.", style = MaterialTheme.typography.bodyLarge, color = EmberRedText)
                 is ProgramToday.Rest -> {
                     Text("Week ${today.week} of ${program.weeks}", style = MaterialTheme.typography.bodyMedium, color = EmberRedText)
-                    Text("Today: rest day", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                    Text("Rest day", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                    TextButton(onClick = { onStartWorkout(-1) }) { Text("Train anyway", color = EmberRedText) }
                 }
                 is ProgramToday.Training -> {
                     Text("Week ${today.week} of ${program.weeks}", style = MaterialTheme.typography.bodyMedium, color = EmberRedText)
@@ -111,6 +114,8 @@ fun MyProgramCard(state: ProgramCardState, onOpenExercise: (String) -> Unit, onR
                             Text(pe.summary, style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
                         }
                     }
+                    Spacer(Modifier.height(8.dp))
+                    com.ignis.app.core.designsystem.components.GlowButton("START WORKOUT", onClick = { onStartWorkout(today.day.dayIndex) }, modifier = Modifier.fillMaxWidth())
                 }
             }
         }

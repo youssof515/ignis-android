@@ -31,7 +31,8 @@ data class WorkoutSummary(
 
 /**
  * Where the screens get their training numbers. Real workout logging arrives in Mission 11; until then
- * a sample source is bound in debug builds (BuildConfig.USE_SAMPLE_TRAINING_DATA).
+ * SupabaseTrainingDataSource (logged workouts) is bound; before the first workout a per-build fallback answers
+ * (sample data in debug builds only).
  */
 interface TrainingDataSource {
     suspend fun week(athleteId: String, weekStart: LocalDate): Result<TrainingWeek>

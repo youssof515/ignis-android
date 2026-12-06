@@ -122,6 +122,52 @@ class RlsProbeActivity : ComponentActivity() {
         // Never leave a probe row behind.
         insertProgram.getOrNull()?.forEach { row -> runCatching { client.from("programs").delete { filter { eq("id", row.id) } } } }
 
+        // Mission 11: workouts. Athletes see only their own sessions; coaches only their linked athletes'.
+        val linked = runCatching {
+            client.from("coach_athletes").select(Columns.list("athlete_id")) { filter { eq("coach_id", me) } }
+                .decodeList<JsonObject>().mapNotNull { it["athlete_id"]?.toString()?.trim('"') }.toSet()
+        }.getOrDefault(emptySet())
+        val sessions = runCatching {
+            client.from("workout_sessions").select(Columns.list("id", "athlete_id")).decodeList<JsonObject>()
+                .map { it["athlete_id"]?.toString()?.trim('"') }
+        }
+        out(
+            "SELECT workout_sessions (no filter): " + sessions.fold(
+                { all ->
+                    val foreign = all.count { it != me && it !in linked }
+                    "${all.size} visible, ${all.count { it == me }} mine, ${all.count { it in linked }} of my athletes, $foreign of others" +
+                        if (foreign == 0) " (ok)" else " (BAD)"
+                },
+                { "ERROR ${shortError(it)}" },
+            ),
+        )
+        val sessionId = runCatching {
+            client.from("workout_sessions").select(Columns.list("id")) { limit(1) }.decodeList<JsonObject>().firstOrNull()?.get("id")?.toString()?.trim('"')
+        }.getOrNull()
+        val insertSet = runCatching {
+            client.from("workout_sets").insert(
+                buildJsonObject {
+                    put("session_id", sessionId ?: "00000000-0000-0000-0000-000000000000")
+                    put("exercise_id", "00000000-0000-0000-0000-000000000000")
+                    put("set_index", 1)
+                    put("weight_kg", 10)
+                    put("reps", 5)
+                },
+            )
+        }
+        out("INSERT workout_sets directly: " + insertSet.fold({ "ALLOWED (bad)" }, { "REFUSED (${shortError(it)})" }))
+        val insertSession = runCatching {
+            client.from("workout_sessions").insert(
+                buildJsonObject {
+                    put("athlete_id", me)
+                    put("client_id", java.util.UUID.randomUUID().toString())
+                    put("started_at", "2026-01-01T10:00:00Z")
+                    put("finished_at", "2026-01-01T11:00:00Z")
+                },
+            )
+        }
+        out("INSERT workout_sessions directly: " + insertSession.fold({ "ALLOWED (bad)" }, { "REFUSED (${shortError(it)})" }))
+
         val assignments = runCatching { client.from("program_assignments").select().decodeList<JsonObject>() }
         out("SELECT program_assignments (no filter): " + assignments.fold({ "${it.size} rows" }, { "ERROR ${it::class.simpleName}" }))
 

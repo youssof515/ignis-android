@@ -10,6 +10,7 @@ import androidx.compose.material.icons.outlined.ShowChart
 import androidx.compose.material.icons.outlined.Today
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
@@ -49,8 +50,26 @@ private val athleteTabs = listOf(
     AthleteTab(AthleteProfile, BottomItem("Profile", Icons.Outlined.Person)),
 )
 
+private const val PICKED_SLUG = "picked_exercise_slug"
+
+/** The Workout tab and Today's "Start workout" share one screen; the picker hands an exercise back by slug. */
 @Composable
-fun AthleteShellScreen() {
+private fun WorkoutEntry(entry: androidx.navigation.NavBackStackEntry, navController: androidx.navigation.NavHostController) {
+    val picked by entry.savedStateHandle.getStateFlow<String?>(PICKED_SLUG, null).collectAsStateWithLifecycle()
+    com.ignis.app.feature.athlete.workout.WorkoutRoute(
+        pickedSlug = picked,
+        onPickedConsumed = { entry.savedStateHandle[PICKED_SLUG] = null },
+        onAddExercise = { navController.navigate(com.ignis.app.navigation.WorkoutExercisePicker) },
+        // Celebrate replaces the workout screen on the stack: switching tabs later must not restore "workout + Celebrate".
+        onFinished = { navController.navigate(AthleteWorkoutComplete) { popUpTo(entry.destination.id) { inclusive = true } } },
+    )
+}
+
+@Composable
+fun AthleteShellScreen(
+    pendingUpload: com.ignis.app.feature.athlete.workout.PendingWorkoutUploadViewModel = androidx.hilt.navigation.compose.hiltViewModel(),
+) {
+    androidx.compose.runtime.LaunchedEffect(Unit) { pendingUpload.retryOnce() }
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
@@ -60,12 +79,18 @@ fun AthleteShellScreen() {
         athleteTabs.indexOfFirst { it.route == AthleteProgress }
     } else if (destination?.hasRoute<Credits>() == true || destination?.hasRoute<Settings>() == true) {
         athleteTabs.indexOfFirst { it.route == AthleteProfile }
+    } else if (destination?.hasRoute<com.ignis.app.navigation.StartWorkout>() == true || destination?.hasRoute<com.ignis.app.navigation.WorkoutExercisePicker>() == true) {
+        athleteTabs.indexOfFirst { it.route == AthleteWorkout }
+    } else if (destination?.hasRoute<com.ignis.app.navigation.WorkoutHistory>() == true || destination?.hasRoute<com.ignis.app.navigation.WorkoutDetail>() == true) {
+        athleteTabs.indexOfFirst { it.route == AthleteProfile }
     } else if (destination?.hasRoute<AthleteWorkoutComplete>() == true) {
         athleteTabs.indexOfFirst { it.route == AthleteToday }
     } else {
         athleteTabs.indexOfFirst { destination?.hasRoute(it.route::class) == true }.coerceAtLeast(0)
     }
 
+    val barHidden = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.runtime.CompositionLocalProvider(com.ignis.app.core.designsystem.components.LocalBottomBarHidden provides barHidden) {
     Column(Modifier.fillMaxSize()) {
         NavHost(
             navController = navController,
@@ -76,9 +101,29 @@ fun AthleteShellScreen() {
                 AthleteTodayRoute(
                     onPreviewWorkoutComplete = { navController.navigate(AthleteWorkoutComplete) },
                     onOpenExercise = { navController.navigate(ExerciseCard(it)) },
+                    onStartWorkout = { day -> if (day > 0) navController.navigate(com.ignis.app.navigation.StartWorkout(day)) else navController.navigateToTab(AthleteWorkout, AthleteToday) },
                 )
             }
-            composable<AthleteWorkout> { ComingSoonScreen("Workout") }
+            composable<AthleteWorkout> { entry -> WorkoutEntry(entry, navController) }
+            composable<com.ignis.app.navigation.StartWorkout> { entry -> WorkoutEntry(entry, navController) }
+            composable<com.ignis.app.navigation.WorkoutExercisePicker> {
+                com.ignis.app.feature.exercises.ExercisePickerRoute(
+                    onPick = { exercise ->
+                        navController.previousBackStackEntry?.savedStateHandle?.set(PICKED_SLUG, exercise.slug)
+                        navController.popBackStack()
+                    },
+                    onBack = { navController.popBackStack() },
+                )
+            }
+            composable<com.ignis.app.navigation.WorkoutHistory> {
+                com.ignis.app.feature.athlete.workout.WorkoutHistoryRoute(
+                    onBack = { navController.popBackStack() },
+                    onOpen = { navController.navigate(com.ignis.app.navigation.WorkoutDetail(it)) },
+                )
+            }
+            composable<com.ignis.app.navigation.WorkoutDetail> {
+                com.ignis.app.feature.athlete.workout.WorkoutDetailRoute(onBack = { navController.popBackStack() })
+            }
             composable<AthleteNutrition> { ComingSoonScreen("Nutrition") }
             composable<AthleteProgress> {
                 FireMapRoute(onOpenBestFor = { navController.navigate(BestFor(it)) })
@@ -98,14 +143,17 @@ fun AthleteShellScreen() {
             composable<AthleteWorkoutComplete> {
                 WorkoutCompleteRoute(onSeeFireMap = { navController.navigateToTab(AthleteProgress, AthleteToday) })
             }
-            composable<AthleteProfile> { AthleteProfileRoute(onOpenSettings = { navController.navigate(Settings) }) }
+            composable<AthleteProfile> { AthleteProfileRoute(onOpenSettings = { navController.navigate(Settings) }, onOpenWorkouts = { navController.navigate(com.ignis.app.navigation.WorkoutHistory) }) }
             composable<Settings> { SettingsRoute(onBack = { navController.popBackStack() }, onOpenCredits = { navController.navigate(Credits) }) }
             composable<Credits> { CreditsRoute(onBack = { navController.popBackStack() }) }
         }
-        IgnisBottomBar(
-            items = athleteTabs.map { it.item },
-            selectedIndex = selectedIndex,
-            onSelect = { navController.navigateToTab(athleteTabs[it].route, AthleteToday) },
-        )
+        if (!barHidden.value) {
+            IgnisBottomBar(
+                items = athleteTabs.map { it.item },
+                selectedIndex = selectedIndex,
+                onSelect = { navController.navigateToTab(athleteTabs[it].route, AthleteToday) },
+            )
+        }
+    }
     }
 }

@@ -29,7 +29,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 
 // ---------------------------------------------------------------- DTOs (read)
 
@@ -77,45 +80,9 @@ private data class AssignmentDto(
 )
 
 @Serializable
-private data class IdDto(val id: String)
-
-@Serializable
-private data class DayIdDto(val id: String, @SerialName("day_index") val dayIndex: Int)
-
-@Serializable
 private data class NameDto(val id: String, @SerialName("full_name") val fullName: String = "")
 
 // ---------------------------------------------------------------- DTOs (write; no defaults, so every field is sent)
-
-@Serializable
-private data class ProgramWriteDto(
-    @SerialName("coach_id") val coachId: String,
-    val name: String,
-    val goal: String,
-    val weeks: Int,
-    val notes: String?,
-    @SerialName("is_archived") val isArchived: Boolean,
-)
-
-@Serializable
-private data class DayWriteDto(
-    @SerialName("program_id") val programId: String,
-    @SerialName("day_index") val dayIndex: Int,
-    val title: String,
-)
-
-@Serializable
-private data class ExerciseWriteDto(
-    @SerialName("day_id") val dayId: String,
-    @SerialName("exercise_id") val exerciseId: String,
-    val position: Int,
-    val sets: Int,
-    @SerialName("reps_min") val repsMin: Int,
-    @SerialName("reps_max") val repsMax: Int,
-    @SerialName("rest_seconds") val restSeconds: Int,
-    @SerialName("target_rpe") val targetRpe: Double?,
-    val notes: String?,
-)
 
 @Serializable
 private data class ArchiveDto(@SerialName("is_archived") val isArchived: Boolean)
@@ -160,33 +127,51 @@ class SupabaseProgramRepository @Inject constructor(
      * Writes the program row, then replaces its children: delete the old days (their exercises go with them by
      * cascade), insert the new days, then the new exercises. Every step retries on network errors.
      */
+    /**
+     * ONE transaction on the server: `save_program(p jsonb)` creates the program or updates one the caller owns,
+     * replaces its days and exercises, validates every limit and returns the id (docs/sql/mission_11a_save_program.sql).
+     * A new program is retried only when the request never left the phone (unknown host, connection refused),
+     * so a lost response can't create it twice. Updates replace the same program, so they are always safe to retry.
+     */
     override suspend fun save(program: Program): Result<Program> = call("save") {
-        val me = me()
-        val write = ProgramWriteDto(me, program.name.trim(), program.goal.serverValue, program.weeks, program.notes.ifBlank { null }, program.isArchived)
-        val id = program.id ?: net {
-            client.from("programs").insert(write) { select(Columns.list("id")) }.decodeSingle<IdDto>().id
-        }
-        if (program.id != null) {
-            net { client.from("programs").update(write) { filter { eq("id", id) } } }
-            net { client.from("program_days").delete { filter { eq("program_id", id) } } }
-        }
-        if (program.days.isNotEmpty()) {
-            val days = net {
-                client.from("program_days")
-                    .insert(program.days.mapIndexed { i, d -> DayWriteDto(id, i + 1, d.title.trim()) }) { select(Columns.list("id", "day_index")) }
-                    .decodeList<DayIdDto>()
-            }.associate { it.dayIndex to it.id }
-            val rows = program.days.flatMapIndexed { i, d ->
-                val dayId = days.getValue(i + 1)
-                d.exercises.mapIndexed { position, e ->
-                    ExerciseWriteDto(dayId, e.exercise.id, position + 1, e.sets, e.repsMin, e.repsMax, e.restSeconds, e.targetRpe, e.notes.ifBlank { null })
+        me()
+        val payload = buildJsonObject {
+            if (program.id != null) put("id", program.id) else put("id", JsonNull)
+            put("name", program.name.trim())
+            put("goal", program.goal.serverValue)
+            put("weeks", program.weeks)
+            put("notes", program.notes.trim().ifBlank { null })
+            putJsonArray("days") {
+                program.days.forEach { day ->
+                    addJsonObject {
+                        put("title", day.title.trim())
+                        putJsonArray("exercises") {
+                            day.exercises.forEach { e ->
+                                addJsonObject {
+                                    put("exercise_id", e.exercise.id)
+                                    put("sets", e.sets)
+                                    put("reps_min", e.repsMin)
+                                    put("reps_max", e.repsMax)
+                                    put("rest_seconds", e.restSeconds)
+                                    put("target_rpe", e.targetRpe)
+                                    put("notes", e.notes.trim().ifBlank { null })
+                                }
+                            }
+                        }
+                    }
                 }
             }
-            if (rows.isNotEmpty()) net { client.from("program_exercises").insert(rows) }
+        }
+        val retryable: (Throwable) -> Boolean = if (program.id == null) {
+            { e -> generateSequence(e) { it.cause }.take(10).any { it is java.net.UnknownHostException || it is java.net.ConnectException } }
+        } else {
+            { e -> e.isNetworkError() || e.isTransport() }
+        }
+        val id = retryOnNetwork(isRetryable = retryable) {
+            client.postgrest.rpc("save_program", buildJsonObject { put("p", payload) }).decodeAs<String>()
         }
         loadProgram(id)
     }
-
     override suspend fun duplicate(id: String): Result<Program> {
         val original = program(id).getOrElse { return Result.failure(it) }
         val copy = original.copy(
@@ -307,7 +292,7 @@ class SupabaseProgramRepository @Inject constructor(
         val text = (message ?: "").lowercase()
         return when {
             isNetworkError() || isTransport() -> ProgramError.Network
-            "42501" in text || "row-level security" in text || "permission denied" in text || "not allowed" in text -> ProgramError.NotAllowed
+            "42501" in text || "row-level security" in text || "permission denied" in text || "not allowed" in text || "not_allowed" in text -> ProgramError.NotAllowed
             "pgrst116" in text -> ProgramError.NotFound
             else -> ProgramError.Unknown(message)
         }
