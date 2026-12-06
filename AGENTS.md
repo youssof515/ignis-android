@@ -26,6 +26,7 @@ You are the coding assistant for IGNIS, a native Android app. You receive missio
 - Small commits with clear messages, e.g. `11: workout logger domain`, `fix: friendly error on program load`.
 - Before every commit run `git status` and make sure none of these are staged: `local.properties`, `*.jks`, `*.keystore`, `.env`, `*.apk`, `*.aab`, `replay_pid*.log`, `/build`, large screenshots (keep screenshots as small JPEGs).
 - Push the branch and open a Pull Request with: what changed, the PASS/FAIL list, and screenshots. Don't merge it yourself unless told.
+- Branch protection on `main` is NOT enforced by GitHub (private repo, free plan), so the rules are manual: the owner merges only PRs whose "Android CI" check is green, and the agent never pushes to `main` directly.
 - Never force-push to `main`, rewrite shared history, or delete branches you didn't create.
 
 ## 4. Security
