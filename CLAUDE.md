@@ -56,7 +56,7 @@ Fakes at the root: `FakeAuthRepository`, `FakeAthleteProfileRepository`, `FakeCo
 Tables: profiles, athlete_profiles, body_measurements, coach_athletes, invites, exercises, exercise_muscles, exercise_regions, programs, program_days, program_exercises, program_assignments. RPCs: accept_invite, create_invite, remove_link, coach_dashboard, set_my_gender, assign_program, end_assignment, save_program, finish_workout, delete_workout. Workout tables: workout_sessions, workout_sets (writes only via RPCs). SQL files in `docs/sql/` — write them, never run them.
 
 ## Docs
-`docs/parity.md` (male/female parity), `docs/TODO.md` (known debt), `docs/VOLUME_ENGINE.md`, `docs/DATABASE_REVIEW.md`, `docs/MASTER_PROMPT_claude_project.md`.
+`docs/ROADMAP.md` (plan, one row per GitHub issue), `docs/parity.md` (male/female parity), `docs/TODO.md` (known debt), `docs/VOLUME_ENGINE.md`, `docs/DATABASE_REVIEW.md`, `docs/MASTER_PROMPT_claude_project.md`.
 
 ## Status
 Done: missions 1–10 + 10-fix, DB review fixes. In progress: `fix/best-for-jank`. Mission 11 (workout logger + 11c rest, `feature/mission-11`, PR #4) awaiting acceptance.
