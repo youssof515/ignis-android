@@ -25,13 +25,11 @@
 
 Decision (Mission 11 review): the A12 is the device floor; 10-23 % janky at a 19 ms median is accepted for now. Profile everything once on the final release build (Perfetto + Baseline Profile), not screen by screen.
 
-- **Baseline Profile (release mission).** Add `androidx.baselineprofile` + a generator module that opens Today and
-  scrolls Best For, so Compose code is AOT-compiled at install. Not done now: generating a profile needs Android 13+
-  (API 33) or a rooted device, and the test phone (Samsung A12, Android 12) is neither. Generate it on an API 33+
-  emulator or phone.
-- **Best For scroll is still ~17–25% janky on the benchmark build** (Today is ~2.5%). The remaining cost is on the
-  main thread when new rows are composed ("Slow UI thread" ~50 per 10 s scroll). Next steps: precompute row UI
-  models in the ViewModel, lighter thumbnail composition (no AsyncImage per row), and measure with a Perfetto trace.
+Context: on the Samsung A12 (low-end, 60 Hz) Best For went from 100 % janky / 44 ms to ~17–25 % janky at the phone's 20 ms floor on the benchmark build (PR #2, accepted). Today is ~2.5 %. The workout list is at 10–23 % (see Workouts below).
+
+1. **Precompute Best For row data in the ViewModel.** The remaining cost is on the main thread when new rows are composed ("Slow UI thread" ~50 per 10 s scroll vs ~12 on Today). Build ready-made, immutable row UI models (name, flames, focus, top pick, thumbnail path, crop/levels) in `BestForViewModel` and pass them to `ExerciseRow`; then re-measure on the benchmark build (3 runs, `dumpsys gfxinfo`).
+2. **Baseline Profile on an API 33+ emulator.** Add `androidx.baselineprofile` + a generator that opens Today and scrolls Best For, so Compose code is AOT-compiled at install. Generate it on an API 33+ emulator (works without root), not on the A12 (Android 12, not rooted).
+3. **Re-measure Best For and the workout list on a mid-range phone.** Acceptance there: < 5 % janky on the benchmark build, 3 runs. Use a fresh Perfetto trace on the final release build.
 
 ## Workouts (Mission 11)
 

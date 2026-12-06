@@ -13,6 +13,7 @@ This file is the map. Do NOT scan the whole repo at the start of a task.
 - Build + unit tests: `.\gradlew.bat assembleDebug testDebugUnitTest`
 - One test class: `.\gradlew.bat testDebugUnitTest --tests "com.ignis.app.<package>.<ClassName>"`
 - Release check: `.\gradlew.bat assembleRelease`
+- Performance measuring: `.\gradlew.bat assembleBenchmark` → install `app/build/outputs/apk/benchmark/app-benchmark.apk` (release code, not debuggable, profileable, debug-signed), then `adb shell dumpsys gfxinfo com.ignis.app reset` → scroll 10 s → `adb shell dumpsys gfxinfo com.ignis.app`, 3 runs. Never judge performance on a debug build.
 - Install on phone: `.\gradlew.bat installDebug` (phone via adb; if locked/missing, stop and ask)
 - If Gradle says a file is locked: `.\gradlew.bat --stop`, delete `app/build/tmp/kotlin-classes`, rebuild.
 
@@ -23,9 +24,9 @@ Kotlin · Jetpack Compose (Material 3) · MVVM · Hilt · Coroutines/Flow · Nav
 - `IgnisApplication.kt` (Hilt), `MainActivity.kt`
 - `navigation/` — `IgnisNavHost.kt` (all routes), `Routes.kt`, `RootViewModel.kt` + `RootUiState.kt` (role → Coach/Athlete/Welcome), `ProfileErrorScreen.kt`, `TabNavigation.kt`
 - `di/` — `SupabaseModule`, `WorkModule`, `RepositoryModule` (interface → impl bindings), `DataStoreModule`, `TimeModule`, `TrainingDataModule`
-- `core/common/` — `Format`, `Initials`, `Log` (debugLog)  (`PerfSwitches`, debug only, arrives with `fix/best-for-jank`)
-- `core/designsystem/` — `Type.kt`; `components/` (GlowButton, GlassCard, IgnisBottomBar, IgnisTextField, RoleCard, GenderCards, StepIndicator…); `firemap/` (BodyMap, BodyMapData, FireBody, FireColors, FireLegend, FlameMeter, PathBounds)
-- `ui/theme/` — `Palettes.kt` (Ember red / Violet / Blend: ALL colors live here), `IgnisTheme`, `ThemeViewModel` (theme from gender, cached per user id), `PaletteAccessors` (`ScreenBackground` arrives with `fix/best-for-jank`)
+- `core/common/` — `Format`, `Initials`, `Log` (debugLog), `PerfSwitches` (debug only: `adb shell setprop debug.ignis.perf "nothumb,noflames"` hides parts of Best For while measuring)
+- `core/designsystem/` — `Type.kt`; `components/` (GlowButton, GlassCard, ListCard (GlassCard look for long lists, no clip), IgnisBottomBar, IgnisTextField, RoleCard, GenderCards, StepIndicator, OuterGlow (cached bitmap)…); `firemap/` (BodyMap, BodyMapData, FireBody, FireColors, FireLegend, FlameMeter (one cached bitmap per meter), PathBounds)
+- `ui/theme/` — `Palettes.kt` (Ember red / Violet / Blend: ALL colors live here), `IgnisTheme`, `ThemeViewModel` (theme from gender, cached per user id), `PaletteAccessors`, `ScreenBackground` (smoke background decoded once at screen size)
 - `ui/body/` — `BodyThumbnail`, `Crop`, `ExerciseMotion`, `MotionGeometry`, `SleekFemaleBody`
 - `domain/model/` — UserRole, Gender, UserProfile, AuthState, AuthError, AthleteProfile(+Draft), ProfileEnums, WeightEntry, CoachDashboard, LinkedPerson, LinkError, Exercise, Equipment, Program models
 - `domain/repository/` — interfaces: Auth, AthleteProfile, Coaching, Dashboard, Role, ThemeCache, Program
@@ -59,4 +60,4 @@ Tables: profiles, athlete_profiles, body_measurements, coach_athletes, invites, 
 `docs/ROADMAP.md` (plan, one row per GitHub issue), `docs/parity.md` (male/female parity), `docs/TODO.md` (known debt), `docs/VOLUME_ENGINE.md`, `docs/DATABASE_REVIEW.md`, `docs/MASTER_PROMPT_claude_project.md`.
 
 ## Status
-Done: missions 1–10 + 10-fix, DB review fixes. In progress: `fix/best-for-jank`. Mission 11 (workout logger + 11c rest, `feature/mission-11`, PR #4) awaiting acceptance.
+Done: missions 1–11 (+ 10-fix), DB review fixes, Best For jank fix (PR #2; follow-ups in `docs/TODO.md`). Next: Mission 12 (Progress), see `docs/ROADMAP.md`.
