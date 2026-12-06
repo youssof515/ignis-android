@@ -83,3 +83,15 @@ body on Celebrate and the Fire Map change.
 | Actual rest per set + status (✓ ok / ⚠ short / ⏱ long) in finish sheet and session detail (11c) | ✅ | ✅ | ✅ | ✅ |
 | Fire Map from this week's real sets | ✅ | ✅ | – | – |
 | Athlete detail: Recent workouts + read-only detail | – | – | ✅ | ✅ |
+
+## Progress (Mission 12)
+
+Same screen for every athlete; only the palette changes. Charts use the palette accent, so they follow Ember / Violet.
+
+| Screen / feature | Male athlete (ember1) | Female athlete (violet1) |
+|---|---|---|
+| Fire Map → "My progress" button | ✅ | ✅ |
+| Weekly volume (8 weeks, this week highlighted) | ✅ | ✅ |
+| Personal records (+ NEW badge) and per-exercise trend | ✅ | ⏳ |
+| Body-weight chart (90 days) | ✅ | ⏳ |
+| Empty state (no workouts / no weights) | ⏳ | ⏳ |

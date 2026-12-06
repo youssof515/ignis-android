@@ -67,6 +67,8 @@ class WorkoutViewModelTest {
     private val programs = FakeProgramRepository()
     private val workouts = FakeWorkoutRepository()
     private val drafts = FakeWorkoutDraftStore()
+    private val progress = com.ignis.app.FakeProgressRepository()
+    private val recordsCache = com.ignis.app.FakeRecordsCache()
 
     private val bench = exercise("barbell_bench_press")
     private val day = ProgramDay(id = "d1", dayIndex = 1, title = "Push", exercises = listOf(ProgramExercise(exercise = bench, sets = 3, repsMin = 8, repsMax = 12, restSeconds = 90)))
@@ -106,6 +108,7 @@ class WorkoutViewModelTest {
         drafts,
         ExerciseRepository(noRemote, noCache, clock),
         ExerciseMediaRepository { emptyMap() },
+        com.ignis.app.domain.usecase.RecordsTracker(recordsCache, progress),
         clock,
     )
 
@@ -240,6 +243,47 @@ class WorkoutViewModelTest {
         assertEquals(1, workouts.sessions.size)
         vm()
         assertEquals("never twice", 1, workouts.sessions.size)
+    }
+
+    private fun prFor(id: String, weight: Double, e1rm: Double) =
+        com.ignis.app.domain.progress.ExercisePr(id, weight, 5, clock.instant(), e1rm, clock.instant(), 300.0, null, 3, clock.instant())
+
+    @Test
+    fun finish_beatingTheCachedRecords_putsNewPrCardsOnCelebrate_andRefreshesTheCacheAfterTheUpload() {
+        progress.prs = Result.success(listOf(prFor(bench.id, 50.0, 60.0)))
+        val vm = started() // loading cached the records above
+        vm.onDone(0, 0) // 62.5 kg (suggested) beats 50 kg
+        progress.prs = Result.success(listOf(prFor(bench.id, 62.5, 80.0)))
+        vm.onFinishRequest()
+        vm.onFinishConfirmed()
+        val cards = com.ignis.app.domain.training.JustFinishedWorkout.take("u1")!!.first.newRecords
+        assertEquals(com.ignis.app.domain.progress.NewRecord.Kind.HEAVIEST, cards.first().kind)
+        assertEquals(62.5, cards.first().valueKg, 1e-9)
+        assertEquals(62.5, recordsCache.stored["u1"]!![bench.id]!!.bestWeightKg!!, 1e-9) // refreshed from the server after the upload
+    }
+
+    @Test
+    fun finish_offline_stillComparesWithTheCache_andFoldsTheWorkoutIntoIt() {
+        progress.prs = Result.success(listOf(prFor(bench.id, 50.0, 60.0)))
+        val vm = started()
+        vm.onDone(0, 0)
+        workouts.failWith = WorkoutError.Network
+        progress.prs = Result.failure(java.net.UnknownHostException("offline"))
+        vm.onFinishRequest()
+        vm.onFinishConfirmed()
+        assertTrue(com.ignis.app.domain.training.JustFinishedWorkout.take("u1")!!.first.newRecords.isNotEmpty())
+        assertEquals(62.5, recordsCache.stored["u1"]!![bench.id]!!.bestWeightKg!!, 1e-9) // folded in locally
+    }
+
+    @Test
+    fun finish_withoutCachedRecords_showsNoCards_silently() {
+        progress.prs = Result.failure(java.net.UnknownHostException("offline")) // nothing was ever cached
+        val vm = started()
+        vm.onDone(0, 0)
+        vm.onFinishRequest()
+        vm.onFinishConfirmed()
+        assertTrue(com.ignis.app.domain.training.JustFinishedWorkout.take("u1")!!.first.newRecords.isEmpty())
+        assertTrue(vm.uiState.value.finishedNav)
     }
 
     @Test

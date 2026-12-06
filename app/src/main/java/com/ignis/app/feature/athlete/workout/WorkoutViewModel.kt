@@ -114,6 +114,7 @@ class WorkoutViewModel @Inject constructor(
     private val drafts: WorkoutDraftStore,
     private val exerciseRepository: ExerciseRepository,
     private val media: ExerciseMediaRepository,
+    private val records: com.ignis.app.domain.usecase.RecordsTracker,
     private val clock: Clock,
 ) : ViewModel() {
 
@@ -137,6 +138,7 @@ class WorkoutViewModel @Inject constructor(
                 return@launch
             }
             userId = profile.id
+            viewModelScope.launch { runCatching { records.refresh(profile.id) } } // keeps the cached records fresh for the next finish
             _uiState.update { it.copy(gender = profile.gender) }
 
             // A workout finished offline is uploaded first (same client_id: never twice).
@@ -338,19 +340,26 @@ class WorkoutViewModel @Inject constructor(
         _uiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
             val now = clock.millis()
+            // Compared with the records known BEFORE this workout (cached copy, so it works offline); no cache = no cards.
+            val recordSets = RestMath.loggedSets(d).map { com.ignis.app.domain.progress.RecordSet(it.exerciseId, it.weightKg, it.reps, it.failed) }
+            val newRecords = runCatching { records.detect(uid, recordSets, d.exercises.associate { e -> e.exerciseId to e.name }) }.getOrDefault(emptyList())
             val result = finishWorkout(d, now).getOrNull()
             if (result == null) {
                 _uiState.update { it.copy(isSaving = false, finishSummary = null, message = "Log at least one set (tap ✓) before finishing") }
                 return@launch
             }
             val pending = result !is FinishResult.Uploaded
-            JustFinishedWorkout.set(uid, celebrate(d, now, pending), pending)
+            JustFinishedWorkout.set(uid, celebrate(d, now, pending).copy(newRecords = newRecords), pending)
             _uiState.update {
                 it.copy(
                     isSaving = false, finishSummary = null, draft = null, finishedNav = true,
                     message = if (result == FinishResult.Pending) PENDING_MESSAGE else null,
                     hasRejectedWorkout = result == FinishResult.Rejected,
                 )
+            }
+            // Keep the cached records current (survives this screen closing): the server's numbers after an upload, otherwise fold this workout in locally.
+            kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+                runCatching { kotlinx.coroutines.withTimeoutOrNull(10_000) { if (result is FinishResult.Uploaded) records.refresh(uid) else records.applyLocally(uid, recordSets) } }
             }
         }
     }

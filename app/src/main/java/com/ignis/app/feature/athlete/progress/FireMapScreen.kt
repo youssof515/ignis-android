@@ -56,6 +56,7 @@ import com.ignis.app.domain.volume.FireLevel
 @Composable
 fun FireMapRoute(
     onOpenBestFor: (groupServerValue: String) -> Unit = {},
+    onOpenProgress: () -> Unit = {},
     viewModel: FireMapViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -72,6 +73,7 @@ fun FireMapRoute(
             }
         },
         onOpenBestFor = { onOpenBestFor(uiState.selectedGroup.toExerciseGroup().serverValue) },
+        onOpenProgress = onOpenProgress,
     )
 }
 
@@ -81,6 +83,7 @@ fun FireMapScreen(
     onViewToggled: (FireBodyView) -> Unit,
     onGroupSelected: (String) -> Unit,
     onOpenBestFor: () -> Unit = {},
+    onOpenProgress: () -> Unit = {},
 ) {
     val scroll = rememberScrollState()
     Column(
@@ -96,6 +99,7 @@ fun FireMapScreen(
             Text("FIRE MAP", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.onBackground)
         }
         ViewToggle(uiState.view, onViewToggled)
+        OutlineGlassButton("MY PROGRESS · RECORDS, VOLUME, WEIGHT", onClick = onOpenProgress, modifier = Modifier.fillMaxWidth())
 
         when {
             uiState.isLoading -> Box(Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {

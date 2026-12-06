@@ -22,6 +22,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
 import javax.inject.Inject
 import kotlinx.serialization.SerialName
@@ -218,7 +219,24 @@ class RlsProbeActivity : ComponentActivity() {
                 out("INSERT exercise into someone else's day: " + insertExercise.fold({ "ALLOWED (bad)" }, { "REFUSED (${shortError(it)})" }))
             }
         }
+        progressProbe(linked, out)
         out("done")
+    }
+
+    /** Mission 12: the progress RPCs (SECURITY INVOKER) must show a coach only their own linked athletes. Target: intent extra "athlete", else my first linked athlete. */
+    private suspend fun progressProbe(linked: Set<String>, out: (String) -> Unit) {
+        val target = intent.getStringExtra("athlete") ?: linked.firstOrNull()
+        if (target == null) {
+            out("PROGRESS: no athlete (pass --es athlete <uuid>)")
+            return
+        }
+        out("PROGRESS target = $target (linked to me: ${target in linked})")
+        val weeks = runCatching {
+            client.postgrest.rpc("weekly_volume", buildJsonObject { put("p_athlete", target); put("p_weeks", 8); put("p_tz", "UTC") }).decodeList<JsonObject>()
+        }
+        out("weekly_volume: " + weeks.fold({ "${it.size} weeks, ${it.count { w -> (w["sessions"]?.toString()?.toIntOrNull() ?: 0) > 0 }} with workouts, volume ${it.sumOf { w -> w["volume_kg"]?.toString()?.toDoubleOrNull() ?: 0.0 }}" }, { "ERROR ${shortError(it)}: ${it.message?.take(80)}" }))
+        val prs = runCatching { client.postgrest.rpc("exercise_prs", buildJsonObject { put("p_athlete", target) }).decodeList<JsonObject>() }
+        out("exercise_prs: " + prs.fold({ "${it.size} rows" }, { "ERROR ${shortError(it)}: ${it.message?.take(80)}" }))
     }
 
     private fun shortError(e: Throwable): String {

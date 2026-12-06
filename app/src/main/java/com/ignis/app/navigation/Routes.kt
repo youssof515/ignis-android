@@ -33,6 +33,8 @@ import kotlinx.serialization.Serializable
 @Serializable data object AthleteWorkout
 @Serializable data object AthleteNutrition
 @Serializable data object AthleteProgress
+/** The numbers behind the Fire Map: weekly volume, personal records, trends, body weight. */
+@Serializable data object ProgressDetail
 @Serializable data object AthleteProfile
 @Serializable data object AthleteWorkoutComplete
 /** Starts the workout of program day [dayIndex] at once (Today's "Start workout"). */
