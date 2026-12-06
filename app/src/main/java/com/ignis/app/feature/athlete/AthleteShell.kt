@@ -126,7 +126,13 @@ fun AthleteShellScreen(
             }
             composable<AthleteNutrition> { ComingSoonScreen("Nutrition") }
             composable<AthleteProgress> {
-                FireMapRoute(onOpenBestFor = { navController.navigate(BestFor(it)) })
+                FireMapRoute(
+                    onOpenBestFor = { navController.navigate(BestFor(it)) },
+                    onOpenProgress = { navController.navigate(com.ignis.app.navigation.ProgressDetail) },
+                )
+            }
+            composable<com.ignis.app.navigation.ProgressDetail> {
+                com.ignis.app.feature.athlete.progress.ProgressRoute(onBack = { navController.popBackStack() })
             }
             composable<BestFor> {
                 BestForRoute(

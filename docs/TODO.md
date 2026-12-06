@@ -42,3 +42,10 @@ Context: on the Samsung A12 (low-end, 60 Hz) Best For went from 100 % janky / 44
   the toggle would bring the old behaviour back for athletes who want it. Later, not now.
 - **Workout list scroll (accepted for now)**: thumbnails on an offscreen layer took the benchmark build from 85-95 % to 10-23 % janky (p50 19 ms, p90 22-28 ms). Dropped attempts: one lazy item per set row (33-38 %), plain clickable step buttons, no clip on chips, a layer per row. Part of the performance pass above (a 20 s Perfetto trace was recorded and deleted, so record a new one on the final build).
 - **Manual checks still open**: silent-mode vibration (phone in silent: no vibration at rest 0) and the delete-after-24 h refusal on a real session older than a day.
+
+## Progress (Mission 12)
+
+- **Coach view of an athlete's progress.** `ProgressRepository` already takes an `athleteId` and the RPCs let a linked coach read
+  (row-level security), but there is no screen for it yet: add a "Progress" card on the athlete detail screen that reuses `ProgressScreen`.
+- **No "new PR" moment on Celebrate.** Records are computed on the server from saved sets; Celebrate does not say "new record" yet.
+- **Trend x axis is the n-th workout, not calendar days** (evenly spaced points).
