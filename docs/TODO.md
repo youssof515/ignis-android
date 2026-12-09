@@ -55,3 +55,17 @@ Context: on the Samsung A12 (low-end, 60 Hz) Best For went from 100 % janky / 44
 - New PR cards offline (Finish in airplane mode → compares against the cached records).
 - violet1: records/trend and body-weight card (parity table ⏳ cells).
 - Celebrate shows weights with one decimal (13.8 kg for 13.75 kg), while "Personal bests" shows 13.75: pick one format.
+
+## Nutrition (Mission 13)
+
+- **Offline search**: the food search and "usual foods" need a connection (they read the foods table); offline you can only Quick add. Cache the usual foods locally.
+- **Rejected logs** (older than 7 days) stay in the list until you delete them; there is no bulk clear.
+- `FoodLogUploader` logs a rejected change only by reason (older than 7 days / other), not the server message.
+
+## Before Play Store → manual checks (Mission 13 leftovers)
+
+- Smooth scrolling of the Food tab on the A12 (benchmark build, gfxinfo, 3 runs): not measured yet. Rows are static, rings are drawn in the draw phase.
+- Male athlete (ember1): edit/delete, copy yesterday, offline quick add, 7-day limit; male coach (coach1): auto-calculate and save, adherence view.
+- Coach Nutrition tab at font scale 1.3; empty states (no targets, nothing logged) as coach.
+- Rejected log ("Couldn't sync — older than 7 days" + Delete) end to end on the phone (unit-tested only).
+- Quick add with a name offline on the phone also shows in the coach's log (checked: appears once).

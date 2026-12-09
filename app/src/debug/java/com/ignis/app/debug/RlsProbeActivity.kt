@@ -220,7 +220,55 @@ class RlsProbeActivity : ComponentActivity() {
             }
         }
         progressProbe(linked, out)
+        nutritionProbe(linked, out)
         out("done")
+    }
+
+    /**
+     * Mission 13: food logs and targets. A coach sees only linked athletes' rows (read-only); nobody writes for someone else;
+     * an athlete with a coach cannot change their own targets. Writes re-send the CURRENT targets, so nothing changes even if allowed.
+     */
+    private suspend fun nutritionProbe(linked: Set<String>, out: (String) -> Unit) {
+        val me = client.auth.currentUserOrNull()?.id ?: return
+        val target = intent.getStringExtra("athlete") ?: linked.firstOrNull() ?: me
+        out("NUTRITION target = $target (me: ${target == me}, linked to me: ${target in linked})")
+        val logs = runCatching { client.from("food_logs").select(Columns.list("id", "athlete_id")).decodeList<JsonObject>().map { it["athlete_id"]?.toString()?.trim('"') } }
+        out("SELECT food_logs (no filter): " + logs.fold({ all -> "${all.size} visible, ${all.count { it == me }} mine, ${all.count { it == target && it != me }} of the target, ${all.count { it != me && it !in linked }} of others" }, { "ERROR ${shortError(it)}" }))
+        val targets = runCatching { client.from("nutrition_targets").select(Columns.list("athlete_id", "kcal", "protein_g", "carbs_g", "fat_g")).decodeList<JsonObject>() }
+        out("SELECT nutrition_targets (no filter): " + targets.fold({ "${it.size} visible, ${it.count { r -> r["athlete_id"]?.toString()?.trim('"') == me }} mine" }, { "ERROR ${shortError(it)}" }))
+        val current = targets.getOrNull()?.firstOrNull { it["athlete_id"]?.toString()?.trim('"') == target }
+        if (current != null) {
+            val set = runCatching {
+                client.postgrest.rpc(
+                    "set_nutrition_targets",
+                    buildJsonObject {
+                        put("p_athlete", target)
+                        put("p_kcal", current["kcal"]?.toString()?.toIntOrNull() ?: 2000)
+                        put("p_protein", current["protein_g"]?.toString()?.toIntOrNull() ?: 100)
+                        put("p_carbs", current["carbs_g"]?.toString()?.toIntOrNull() ?: 200)
+                        put("p_fat", current["fat_g"]?.toString()?.toIntOrNull() ?: 60)
+                        put("p_auto", false)
+                    },
+                )
+            }
+            out("set_nutrition_targets for target (current values): " + set.fold({ "ALLOWED (right only for the linked coach)" }, { "REFUSED (${shortError(it)}: ${it.message?.take(60)})" }))
+        } else {
+            out("set_nutrition_targets: SKIPPED (target has no targets row visible to me)")
+        }
+        val insert = runCatching {
+            client.from("food_logs").insert(
+                buildJsonObject {
+                    put("athlete_id", target)
+                    put("client_id", java.util.UUID.randomUUID().toString())
+                    put("eaten_on", java.time.LocalDate.now().toString())
+                    put("meal", "snack")
+                    put("food_name", "RLS probe")
+                    put("kcal", 1); put("protein_g", 0); put("carbs_g", 0); put("fat_g", 0)
+                },
+            ) { select(Columns.list("id", "client_id")) }.decodeList<JsonObject>()
+        }
+        out("INSERT food_log for target: " + insert.fold({ "ALLOWED (right only if the target is me)" }, { "REFUSED (${shortError(it)})" }))
+        insert.getOrNull()?.forEach { row -> runCatching { client.from("food_logs").delete { filter { eq("id", row["id"]?.toString()?.trim('"') ?: "") } } } }
     }
 
     /** Mission 12: the progress RPCs (SECURITY INVOKER) must show a coach only their own linked athletes. Target: intent extra "athlete", else my first linked athlete. */
