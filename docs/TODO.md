@@ -58,7 +58,7 @@ Context: on the Samsung A12 (low-end, 60 Hz) Best For went from 100 % janky / 44
 
 ## Nutrition (Mission 13)
 
-- **Offline search**: the food search and "usual foods" need a connection (they read the foods table); offline you can only Quick add. Cache the usual foods locally.
+- **Offline search**: the food search and "usual foods" need a connection (they read the foods table); offline you can only Quick add. Tracked in [#27](https://github.com/youssof515/ignis/issues/27) (v1.0): recent/frequent foods from a local cache, searched locally when offline.
 - **Rejected logs** (older than 7 days) stay in the list until you delete them; there is no bulk clear.
 - `FoodLogUploader` logs a rejected change only by reason (older than 7 days / other), not the server message.
 
