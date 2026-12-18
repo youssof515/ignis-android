@@ -102,13 +102,13 @@ Same screens for every athlete and coach; only the palette changes. ✅ = checke
 
 | Screen / feature | Male athlete (ember1) | Female athlete (violet1) | Male coach | Female coach (coach2) |
 |---|---|---|---|---|
-| Food tab: rings + macro bars from the coach's targets | ⏳ (no targets set; "coach hasn't set targets" state ✅) | ✅ | – | – |
+| Food tab: rings + macro bars from the coach's targets | ✅ (3010 kcal, P 156, C 408, F 84) | ✅ | – | – |
 | Search (usual foods first), amount by serving / grams, add | ✅ | ✅ | – | – |
-| Edit grams, delete an item | ⏳ | ✅ | – | – |
-| Copy yesterday's meal | ⏳ | ✅ | – | – |
-| Quick add offline → "Waiting to sync" → uploaded once | ⏳ | ✅ | – | – |
-| Day older than 7 days: no Add / edit | ⏳ | ✅ | – | – |
-| Auto-calculate targets (matches hand calculation), edit, save | – | – | ⏳ | ✅ (violet1: 2290 kcal, P 120, C 309, F 64) |
+| Edit grams, delete an item | ✅ | ✅ | – | – |
+| Copy yesterday's meal | ✅ | ✅ | – | – |
+| Quick add offline → "Waiting to sync" → uploaded (shown once after reload) | ✅ | ✅ | – | – |
+| Day older than 7 days: no Add / edit | ✅ | ✅ | – | – |
+| Auto-calculate targets (matches hand calculation), edit, save | – | – | ✅ (ember1: 3010 kcal, P 156, C 408, F 84) | ✅ (violet1: 2290 kcal, P 120, C 309, F 64) |
 | 7-day adherence + today's log, read-only | – | – | ⏳ | ✅ |
 | Row-level security (probe): linked coach reads, unlinked sees nothing, athlete with a coach can't set own targets | ⏳ | ✅ (coach1/coach2/violet1) | ✅ coach1 sees 0 rows | ✅ |
-| Font scale 1.3 | ✅ Food | ✅ Add amount | – | ⏳ |
+| Font scale 1.3 | ✅ Food, Quick add | ✅ Food, Add amount | – | ⏳ |
