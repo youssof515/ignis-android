@@ -44,7 +44,10 @@ class FakeNutritionRepository : NutritionRepository {
     }
 
     override suspend fun logs(athleteId: String, from: LocalDate, to: LocalDate) = logsResult
+    var upsertDelayMs = 0L
+
     override suspend fun upsertLog(userId: String, log: FoodLog): Result<Unit> {
+        if (upsertDelayMs > 0) kotlinx.coroutines.delay(upsertDelayMs)
         upserts += log
         return upsertResult(log)
     }

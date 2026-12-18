@@ -26,6 +26,7 @@ import com.ignis.app.domain.usecase.TargetsCalculation
 import com.ignis.app.domain.usecase.UploadOutcome
 import com.ignis.app.nutritionFailure
 import java.time.LocalDate
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -68,6 +69,19 @@ class NutritionUseCasesTest {
         assertEquals(listOf("id1", "id1"), repo.upserts.map { it.clientId })
         assertTrue(store.load(u).queue.isEmpty())
         assertEquals(1, store.load(u).visible().size)
+    }
+
+    @Test fun slowConnectionDoesNotFreezeAddAndWorkerFinishesIt() = runTest {
+        repo.upsertDelayMs = 60_000
+        val logs = logFood(u, TODAY, MealType.LUNCH, listOf(LogItem.OfFood(food(), 100.0)))
+        assertEquals(1, logs.size)
+        assertTrue("returned after the wait, not after the request", currentTime in 3_000L..10_000L)
+        assertEquals(SyncState.PENDING, store.load(u).visible().single().sync)
+        assertEquals(1, scheduler.scheduled.size)
+        // later the worker uploads the same client id
+        repo.upsertDelayMs = 0
+        assertEquals(UploadOutcome.Uploaded, uploader(u))
+        assertEquals(SyncState.SYNCED, store.load(u).visible().single().sync)
     }
 
     @Test fun serverErrorAndSignedOutRetryLater() = runTest {

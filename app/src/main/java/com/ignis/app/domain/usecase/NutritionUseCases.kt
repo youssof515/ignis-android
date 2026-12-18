@@ -101,6 +101,18 @@ class FoodLogUploader @Inject constructor(
     }
 }
 
+/** How long the screen waits for the first upload attempt before it moves on (a weak connection must never freeze "Add"). */
+const val UPLOAD_WAIT_MS = 3_000L
+
+/**
+ * Try to upload right away, but give up waiting after [UPLOAD_WAIT_MS]: the change is already saved on the phone, and a
+ * WorkManager job finishes it later. Cancelling a request that already reached the server is safe (same client id on retry).
+ */
+internal suspend fun uploadNow(uploader: FoodLogUploader, scheduler: FoodLogUploadScheduler, userId: String, clientId: String) {
+    val outcome = kotlinx.coroutines.withTimeoutOrNull(UPLOAD_WAIT_MS) { uploader(userId) }
+    if (outcome == null || outcome == UploadOutcome.RetryLater) scheduler.schedule(userId, clientId)
+}
+
 /** Saves new logs on the phone FIRST, then tries to upload; when offline a WorkManager job finishes it later. */
 class LogFoodUseCase(
     private val store: FoodLogStore,
@@ -140,7 +152,7 @@ class LogFoodUseCase(
     suspend fun enqueue(userId: String, logs: List<FoodLog>) {
         if (logs.isEmpty()) return
         store.update(userId) { book -> logs.fold(book) { b, l -> b.enqueue(PendingOp(l.copy(sync = SyncState.PENDING))) } }
-        if (uploader(userId) == UploadOutcome.RetryLater) scheduler.schedule(userId, logs.first().clientId)
+        uploadNow(uploader, scheduler, userId, logs.first().clientId)
     }
 }
 
@@ -163,7 +175,7 @@ class EditFoodLogUseCase @Inject constructor(
         } else log.macros
         val edited = log.copy(grams = newGrams, macros = macros, meal = meal ?: log.meal, eatenOn = newDate, sync = SyncState.PENDING, rejection = null)
         store.update(userId) { it.enqueue(PendingOp(edited)) }
-        if (uploader(userId) == UploadOutcome.RetryLater) scheduler.schedule(userId, edited.clientId)
+        uploadNow(uploader, scheduler, userId, edited.clientId)
         return true
     }
 }
@@ -182,7 +194,7 @@ class DeleteFoodLogUseCase @Inject constructor(
             val op = b.queue.firstOrNull { it.log.clientId == log.clientId }
             if (b.isOnServer(log.clientId) && op?.state != SyncState.REJECTED) b.enqueue(PendingOp(log, delete = true)) else b.dropOp(log.clientId)
         }
-        if (uploader(userId) == UploadOutcome.RetryLater) scheduler.schedule(userId, log.clientId)
+        uploadNow(uploader, scheduler, userId, log.clientId)
     }
 }
 
