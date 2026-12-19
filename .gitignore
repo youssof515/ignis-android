@@ -24,3 +24,7 @@ replay_pid*.log
 
 # local helper scripts
 .ops.sh
+
+# Supabase CLI local state
+supabase/.temp/
+supabase/.branches/

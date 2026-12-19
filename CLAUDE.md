@@ -48,6 +48,7 @@ Kotlin · Jetpack Compose (Material 3) · MVVM · Hilt · Coroutines/Flow · Nav
   - `exercises/` — BestFor, ExerciseCard, ExerciseMovePanel, ExercisePicker (also pick mode), ExerciseRow, ViewModels
   - `profile/` (shared form), `settings/` (About → Credits), `credits/`, `link/`
 - Debug-only screens (RLS probe, sleek gallery) live in `app/src/debug/`.
+- Edge Functions (Deno, outside the app): `supabase/functions/scan-food/` (Mission 14 AI food scanner; Gemini key only in function secrets; `lib.ts` = pure parsing, `README.md` = secrets + deploy)
 
 ## Tests: `app/src/test/java/com/ignis/app/`
 Fakes at the root: `FakeAuthRepository`, `FakeAthleteProfileRepository`, `FakeCoachingRepository`, `FakeDashboardRepository`, `FakeProgramRepository`. Tests mirror the main packages.
@@ -56,10 +57,10 @@ Fakes at the root: `FakeAuthRepository`, `FakeAthleteProfileRepository`, `FakeCo
 `app/src/main/assets/` — `body/` (body_paths male/female JSON), `exercise_media/{male,female}/<slug>_start|end.webp` + `manifest.json`, `THIRD_PARTY_NOTICES.md`.
 
 ## Database (Supabase, project opqrtfikvgghsaaxaxfe)
-Tables: profiles, athlete_profiles, body_measurements, coach_athletes, invites, exercises, exercise_muscles, exercise_regions, programs, program_days, program_exercises, program_assignments. RPCs: exercise_prs, exercise_progress, weekly_volume, accept_invite, create_invite, remove_link, coach_dashboard, set_my_gender, assign_program, end_assignment, save_program, finish_workout, delete_workout. Workout tables: workout_sessions, workout_sets (writes only via RPCs). SQL files in `docs/sql/` — write them, never run them.
+Tables: profiles, athlete_profiles, body_measurements, coach_athletes, invites, exercises, exercise_muscles, exercise_regions, programs, program_days, program_exercises, program_assignments. RPCs: exercise_prs, exercise_progress, weekly_volume, accept_invite, create_invite, remove_link, coach_dashboard, set_my_gender, assign_program, end_assignment, save_program, finish_workout, delete_workout. Workout tables: workout_sessions, workout_sets (writes only via RPCs). Nutrition (Mission 13): foods, nutrition_targets, food_logs; RPCs set_nutrition_targets, search_foods. Scanner (Mission 14, `docs/sql/mission_14_scan.sql`): ai_consents, scan_usage; RPCs accept_scan_consent, revoke_scan_consent, my_scans_left, consume_scan + refund_scan (service role only). SQL files in `docs/sql/` — write them, never run them.
 
 ## Docs
-`docs/ROADMAP.md` (plan, one row per GitHub issue), `docs/parity.md` (male/female parity), `docs/TODO.md` (known debt), `docs/VOLUME_ENGINE.md`, `docs/DATABASE_REVIEW.md`, `docs/MASTER_PROMPT_claude_project.md`.
+`docs/missions/` (mission specs, e.g. `mission_14.md`), `docs/ROADMAP.md` (plan, one row per GitHub issue), `docs/parity.md` (male/female parity), `docs/TODO.md` (known debt), `docs/VOLUME_ENGINE.md`, `docs/DATABASE_REVIEW.md`, `docs/MASTER_PROMPT_claude_project.md`.
 
 ## Status
 Done: missions 1–11 (+ 10-fix), DB review fixes. Done: Mission 12 (Progress). Mission 13 (Nutrition): see map below, PR #26. CI: `.github/workflows/android-ci.yml` (build + unit tests on PRs; Supabase keys fall back to placeholders). Plan: `docs/ROADMAP.md`.
