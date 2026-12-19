@@ -5,7 +5,7 @@ Goal: the athlete takes a photo of a meal. The app gets a list of foods + estima
 
 Architecture (security rules):
 - The Gemini API key lives ONLY in Supabase Edge Function secrets (GEMINI_API_KEY), set by me in the dashboard. Never in the app, the repo, local.properties, logs or chat.
-- The model name comes from the secret GEMINI_MODEL (default "gemini-2.5-flash" if unset), so we can switch without a redeploy.
+- The model name comes from the secret GEMINI_MODEL (required, no default: missing/empty → 500 {error:"not_configured"}), so we can switch without a redeploy. Optional secret GEMINI_THINKING_BUDGET (integer).
 - Free tier: Google may use and review the data. That's why consent is required (below).
 - Photos are NOT stored anywhere (not in Storage, not in logs). They're sent to Gemini and dropped.
 
@@ -24,7 +24,7 @@ PART A — write these, DON'T deploy or run anything, then STOP for my review:
 2) supabase/functions/scan-food/index.ts (Deno):
    - POST only.
    - Verify the caller's JWT with supabase-js (getUser).
-   - The caller must be an athlete AND have an ai_consents row with version >= CURRENT_CONSENT_VERSION (const 1). Else 403 {error:"consent_required"}.
+   - The caller must be an athlete (else 403 {error:"athletes_only"}, checked first) AND have an ai_consents row with version >= CURRENT_CONSENT_VERSION (const 1) (else 403 {error:"consent_required"}).
    - Body: { image_base64, mime } where mime is image/jpeg. Max 1.5 MB decoded, else 413.
    - consume_scan(user, 10) via the service-role client. Over the limit → 429 {error:"daily_limit", left:0}.
    - Call Gemini generateContent with the image + a fixed prompt and a responseSchema (JSON). The prompt asks only for the foods visible, and says "do not guess hidden ingredients".
@@ -32,7 +32,7 @@ PART A — write these, DON'T deploy or run anything, then STOP for my review:
    - Validate/clamp the response: grams 1–3000, names 2–80 chars, drop invalid items.
    - Return {items, left}.
    - Timeout 25 s → 504.
-   - Upstream errors → 502 {error:"ai_unavailable"}. Never echo Gemini's raw error or the key.
+   - Gemini HTTP 429 → refund + 503 {error:"ai_busy"}. Other upstream errors → 502 {error:"ai_unavailable"}. Never echo Gemini's raw error or the key.
    - Log only status codes + durations, never the image or the response text.
    - If Gemini fails AFTER consume_scan, refund that scan (decrement).
    - CORS not needed (mobile only).
@@ -52,7 +52,7 @@ PART B — after I review A, deploy it and confirm:
    - [Log N items] → LogFood(list, source='scan').
    - "N scans left today" (my_scans_left).
    - Offline → Scan disabled: "Scanning needs internet."
-   - Errors: daily_limit / consent_required / ai_unavailable / timeout, each with a friendly message.
+   - Errors: daily_limit / athletes_only / consent_required / ai_unavailable / ai_busy ("The scanner is busy, try again in a minute") / timeout / not_configured, each with a friendly message.
    - Settings: "AI food scanning" toggle → revoke_scan_consent().
 5) Coach: a log row with source 'scan' shows a small camera icon (read-only).
 6) Docs: add docs/privacy/data_disclosure.md (for the Play Store Data safety form + the privacy policy): what is sent to Google, why, retention, consent, how to withdraw.
@@ -72,3 +72,11 @@ PART B — after I review A, deploy it and confirm:
    - Both ember1 + violet1; font 1.3.
 
 Order: Part A → STOP for my review. Don't start B until I say so.
+
+## Changes from the Part A review (applied)
+- `docs/sql/mission_14_scan.sql`: approved as written (adds `refund_scan(p_user)` and `scan_daily_limit()` = 10, see the file header).
+- No default model: GEMINI_MODEL missing/empty (or not matching `^[A-Za-z0-9._-]{1,64}$`) → 500 `not_configured`, log step `config`. The same answer for a missing GEMINI_API_KEY or a bad GEMINI_THINKING_BUDGET.
+- Prompt rules: merge the same food and sum the grams; ignore garnishes, herbs and spices under 10 g; prefer food-database names and Lebanese dish names. The server also merges items with the same lowercase name (grams summed, max 3000, the lower confidence kept) and drops items under 5 g after merging, then keeps at most 8.
+- Thinking: optional secret GEMINI_THINKING_BUDGET (integer -1..32768) → `thinkingConfig { thinkingBudget }`; unset → nothing sent. `maxOutputTokens` 4096. A `finishReason` of MAX_TOKENS or SAFETY → 502 `ai_unavailable` + refund.
+- Errors: 403 `athletes_only` (before the consent check), 403 `consent_required`, Gemini 429 → 503 `ai_busy` + refund, other upstream errors → 502 `ai_unavailable` + refund.
+- `supabase/functions/scan-food/lib_test.ts`: Deno tests for the pure helpers (run later; Deno is not installed here).

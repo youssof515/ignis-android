@@ -2,10 +2,12 @@
 //
 // POST { image_base64, mime: "image/jpeg" } with the user's Supabase JWT in Authorization: Bearer <jwt>.
 // 200 { items: [{ name, grams, confidence }], left }   items may be empty (no food seen)
-// 400 bad_request · 401 unauthorized · 403 consent_required · 405 method_not_allowed · 413 too_large
-// 429 daily_limit (left: 0) · 500 server_error · 502 ai_unavailable · 504 timeout
+// 400 bad_request · 401 unauthorized · 403 athletes_only · 403 consent_required · 405 method_not_allowed
+// 413 too_large · 429 daily_limit (left: 0) · 500 not_configured · 500 server_error
+// 502 ai_unavailable · 503 ai_busy · 504 timeout          (502 / 503 / 504 give the scan back)
 //
-// Secrets (Supabase dashboard -> Edge Functions -> Secrets): GEMINI_API_KEY (required), GEMINI_MODEL (optional).
+// Secrets (Supabase dashboard -> Edge Functions -> Secrets):
+//   GEMINI_API_KEY (required), GEMINI_MODEL (required, no default), GEMINI_THINKING_BUDGET (optional integer -1..32768).
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase.
 // The photo is never stored or logged; logs hold only step names, status codes and durations.
 
@@ -16,6 +18,7 @@ import {
   geminiRequest,
   looksLikeJpeg,
   parseGeminiResponse,
+  parseThinkingBudget,
   type ScanItem,
 } from "./lib.ts";
 
@@ -26,7 +29,6 @@ const MAX_IMAGE_BYTES = 1.5 * 1024 * 1024;
 /** base64 of the largest allowed image + room for the JSON around it. */
 const MAX_BODY_CHARS = Math.ceil(MAX_IMAGE_BYTES / 3) * 4 + 1024;
 const TIMEOUT_MS = 25_000;
-const DEFAULT_MODEL = "gemini-2.5-flash";
 const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 
 function json(status: number, body: unknown): Response {
@@ -44,13 +46,19 @@ function logStep(step: string, status: number, startedAt: number): void {
 async function handle(req: Request, startedAt: number): Promise<Response> {
   if (req.method !== "POST") return json(405, { error: "method_not_allowed" });
 
+  // 0) configuration: no defaults, nothing about the values is echoed or logged
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const geminiKey = Deno.env.get("GEMINI_API_KEY");
-  const model = (Deno.env.get("GEMINI_MODEL") ?? "").trim() || DEFAULT_MODEL;
-  // a misconfigured secret must not turn into a strange URL; nothing about it is echoed
-  if (!supabaseUrl || !serviceKey || !geminiKey || !/^[A-Za-z0-9._-]{1,64}$/.test(model)) {
-    return json(500, { error: "server_error" });
+  const model = (Deno.env.get("GEMINI_MODEL") ?? "").trim();
+  const thinkingBudget = parseThinkingBudget(Deno.env.get("GEMINI_THINKING_BUDGET"));
+  if (
+    !supabaseUrl || !serviceKey || !geminiKey ||
+    !/^[A-Za-z0-9._-]{1,64}$/.test(model) || // empty model fails here too
+    thinkingBudget === "invalid"
+  ) {
+    logStep("config", 500, startedAt);
+    return json(500, { error: "not_configured" });
   }
 
   // 1) who is calling (the gateway already checked the JWT signature; getUser also checks it is a live session)
@@ -65,15 +73,14 @@ async function handle(req: Request, startedAt: number): Promise<Response> {
   const user = userData?.user;
   if (userError || !user) return json(401, { error: "unauthorized" });
 
-  // 2) athlete + consent
+  // 2) athletes only, then the consent
   const [profile, consent] = await Promise.all([
     admin.from("profiles").select("role").eq("id", user.id).maybeSingle(),
     admin.from("ai_consents").select("version").eq("user_id", user.id).maybeSingle(),
   ]);
   if (profile.error || consent.error) return json(500, { error: "server_error" });
-  const isAthlete = String(profile.data?.role ?? "") === "athlete";
-  const version = Number(consent.data?.version ?? 0);
-  if (!isAthlete || version < CURRENT_CONSENT_VERSION) return json(403, { error: "consent_required" });
+  if (String(profile.data?.role ?? "") !== "athlete") return json(403, { error: "athletes_only" });
+  if (Number(consent.data?.version ?? 0) < CURRENT_CONSENT_VERSION) return json(403, { error: "consent_required" });
 
   // 3) the photo
   const declared = Number(req.headers.get("Content-Length") ?? "0");
@@ -122,19 +129,19 @@ async function handle(req: Request, startedAt: number): Promise<Response> {
   // 5) ask Gemini (the key goes in a header, never in the URL)
   const geminiStarted = Date.now();
   let items: ScanItem[] | null = null;
-  let failure: "timeout" | "ai_unavailable" | null = null;
+  let failure: "timeout" | "ai_busy" | "ai_unavailable" | null = null;
   try {
     const remaining = Math.max(1_000, TIMEOUT_MS - (Date.now() - startedAt));
     const response = await fetch(`${GEMINI_BASE}/${model}:generateContent`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
-      body: JSON.stringify(geminiRequest(imageBase64, model)),
+      body: JSON.stringify(geminiRequest(imageBase64, thinkingBudget)),
       signal: AbortSignal.timeout(remaining),
     });
     logStep("gemini", response.status, geminiStarted);
     if (!response.ok) {
       await response.body?.cancel(); // never read or forward Google's error text
-      failure = "ai_unavailable";
+      failure = response.status === 429 ? "ai_busy" : "ai_unavailable";
     } else {
       items = parseGeminiResponse(await response.json());
       if (items === null) failure = "ai_unavailable";
@@ -149,7 +156,9 @@ async function handle(req: Request, startedAt: number): Promise<Response> {
   if (failure !== null || items === null) {
     const refund = await admin.rpc("refund_scan", { p_user: user.id });
     logStep("refund", refund.error ? 500 : 200, geminiStarted);
-    return failure === "timeout" ? json(504, { error: "timeout" }) : json(502, { error: "ai_unavailable" });
+    if (failure === "timeout") return json(504, { error: "timeout" });
+    if (failure === "ai_busy") return json(503, { error: "ai_busy" });
+    return json(502, { error: "ai_unavailable" });
   }
 
   return json(200, { items, left });
