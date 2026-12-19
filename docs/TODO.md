@@ -61,7 +61,7 @@ Context: on the Samsung A12 (low-end, 60 Hz) Best For went from 100 % janky / 44
 - **Offline search**: the food search and "usual foods" need a connection (they read the foods table); offline you can only Quick add. Tracked in [#27](https://github.com/youssof515/ignis/issues/27) (v1.0): recent/frequent foods from a local cache, searched locally when offline.
 - **Rejected logs** (older than 7 days) stay in the list until you delete them; there is no bulk clear.
 - `FoodLogUploader` logs a rejected change only by reason (older than 7 days / other), not the server message.
-- **Weak connection**: the food search shows the old list with no spinner until the HTTP timeout (about 90 s). Add a loading state and a shorter timeout for search. (Add/edit/delete themselves no longer wait: 3 s, then WorkManager.)
+- **Weak connection**: the food search shows the old list with no spinner until the HTTP timeout (about 90 s). Tracked in #27: spinner, 8 s timeout, "Slow connection, showing your recent foods". (Add/edit/delete themselves no longer wait: 3 s, then WorkManager.)
 
 ## Before Play Store → manual checks (Mission 13 leftovers)
 
@@ -70,3 +70,8 @@ Context: on the Samsung A12 (low-end, 60 Hz) Best For went from 100 % janky / 44
 - Coach Nutrition tab at font scale 1.3; empty states (no targets, nothing logged) as coach.
 - Rejected log ("Couldn't sync — older than 7 days" + Delete) end to end on the phone (unit-tested only).
 - Quick add with a name offline on the phone also shows in the coach's log (checked: appears once).
+
+## Mission 14 phone checks (add to the Mission 14 list)
+
+- coach1 sees ember1's food log + 7-day adherence, read-only (not run in Mission 13: phone had no internet).
+- RLS probe as ember1 (`RlsProbeActivity`: food_logs / nutrition_targets / set_nutrition_targets as the athlete; not run in Mission 13 for the same reason).
