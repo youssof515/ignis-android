@@ -25,6 +25,8 @@ object UiErrorMessages {
         e is AuthException && e.error == AuthError.Network -> NO_CONNECTION
         e is ProgramException && e.error == ProgramError.NotAllowed -> NOT_ALLOWED
         e is LinkException && e.error == LinkError.NotAllowed -> NOT_ALLOWED
+        e is com.ignis.app.domain.nutrition.NutritionException && e.error == com.ignis.app.domain.nutrition.NutritionError.NETWORK -> NO_CONNECTION
+        e is com.ignis.app.domain.nutrition.NutritionException && e.error == com.ignis.app.domain.nutrition.NutritionError.NOT_ALLOWED -> NOT_ALLOWED
         else -> GENERIC
     }
 }

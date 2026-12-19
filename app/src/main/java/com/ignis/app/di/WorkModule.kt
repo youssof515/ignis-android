@@ -26,4 +26,8 @@ abstract class WorkBindingsModule {
     @Binds
     @Singleton
     abstract fun bindPendingUploadScheduler(impl: WorkManagerPendingUploadScheduler): PendingUploadScheduler
+
+    @Binds
+    @Singleton
+    abstract fun bindFoodLogUploadScheduler(impl: com.ignis.app.data.work.WorkManagerFoodLogUploadScheduler): com.ignis.app.domain.repository.FoodLogUploadScheduler
 }

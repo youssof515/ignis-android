@@ -55,3 +55,18 @@ Context: on the Samsung A12 (low-end, 60 Hz) Best For went from 100 % janky / 44
 - New PR cards offline (Finish in airplane mode → compares against the cached records).
 - violet1: records/trend and body-weight card (parity table ⏳ cells).
 - Celebrate shows weights with one decimal (13.8 kg for 13.75 kg), while "Personal bests" shows 13.75: pick one format.
+
+## Nutrition (Mission 13)
+
+- **Offline search**: the food search and "usual foods" need a connection (they read the foods table); offline you can only Quick add. Tracked in [#27](https://github.com/youssof515/ignis/issues/27) (v1.0): recent/frequent foods from a local cache, searched locally when offline.
+- **Rejected logs** (older than 7 days) stay in the list until you delete them; there is no bulk clear.
+- `FoodLogUploader` logs a rejected change only by reason (older than 7 days / other), not the server message.
+- **Weak connection**: the food search shows the old list with no spinner until the HTTP timeout (about 90 s). Add a loading state and a shorter timeout for search. (Add/edit/delete themselves no longer wait: 3 s, then WorkManager.)
+
+## Before Play Store → manual checks (Mission 13 leftovers)
+
+- Smooth scrolling of the Food tab on the A12 (benchmark build, gfxinfo, 3 runs): not measured yet. Rows are static, rings are drawn in the draw phase.
+- Male coach (coach1) adherence + today's log view of ember1 (the code is the same as coach2's checked view); RLS probe run as ember1; coach Nutrition tab at font scale 1.3 (Quick add / Food checked on both genders).
+- Coach Nutrition tab at font scale 1.3; empty states (no targets, nothing logged) as coach.
+- Rejected log ("Couldn't sync — older than 7 days" + Delete) end to end on the phone (unit-tested only).
+- Quick add with a name offline on the phone also shows in the coach's log (checked: appears once).

@@ -32,6 +32,8 @@ import kotlinx.serialization.Serializable
 @Serializable data object AthleteToday
 @Serializable data object AthleteWorkout
 @Serializable data object AthleteNutrition
+/** Add a food to [meal] (server value) of [date] (ISO yyyy-MM-dd). */
+@Serializable data class FoodAdd(val date: String, val meal: String)
 @Serializable data object AthleteProgress
 /** The numbers behind the Fire Map: weekly volume, personal records, trends, body weight. */
 @Serializable data object ProgressDetail
