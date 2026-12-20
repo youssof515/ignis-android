@@ -74,4 +74,11 @@ Context: on the Samsung A12 (low-end, 60 Hz) Best For went from 100 % janky / 44
 ## Mission 14 phone checks (add to the Mission 14 list)
 
 - coach1 sees ember1's food log + 7-day adherence, read-only (not run in Mission 13: phone had no internet).
-- RLS probe as ember1 (`RlsProbeActivity`: food_logs / nutrition_targets / set_nutrition_targets as the athlete; not run in Mission 13 for the same reason).
+- ~~RLS probe as ember1~~ done on 2026-12-20 (own food_logs only, set_nutrition_targets refused, scanner checks pass).
+
+## AI food scanner (Mission 14)
+
+- **Cancel after upload**: Cancel stops the app waiting, but once the photo has reached scan-food the scan counts (the function takes the scan before calling Gemini; only Gemini failures are refunded).
+- **"Today" is UTC**: the 10-scan limit resets at midnight UTC (02:00 in Lebanon); "N scans left today" doesn't say so.
+- **Camera**: the system camera app (TakePicture) instead of CameraX: no new dependency, no CAMERA permission. One quick real-photo check still to do.
+- **Phone checks still open** (see `docs/parity.md`, AI food scanner): plate scan → edit grams → log → rings; coach1 + coach2 camera icon; violet1 daily limit (owner sets usage to 10 in SQL, then resets it); violet1 + font 1.3; camera path.

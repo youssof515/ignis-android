@@ -3,10 +3,12 @@ package com.ignis.app.data.scan
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.ColorSpace
 import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
 import androidx.core.content.FileProvider
+import com.ignis.app.core.common.safeWarn
 import com.ignis.app.domain.scan.JpegMetadata
 import com.ignis.app.domain.scan.PhotoCompressor
 import com.ignis.app.domain.scan.ScanError
@@ -53,10 +55,13 @@ class AndroidPhotoCompressor @Inject constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: ScanException) {
+            safeWarn("scan photo ${e.error}", e)
             Result.failure(e)
         } catch (e: Exception) {
+            safeWarn("scan photo", e)
             Result.failure(ScanException(ScanError.BAD_PHOTO, e))
         } catch (e: OutOfMemoryError) {
+            safeWarn("scan photo", e)
             Result.failure(ScanException(ScanError.BAD_PHOTO))
         } finally {
             ScanCameraFiles.clear(context)
@@ -66,10 +71,17 @@ class AndroidPhotoCompressor @Inject constructor(
     private fun encode(uri: Uri): ByteArray {
         val resolver = context.contentResolver
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) } ?: throw ScanException(ScanError.BAD_PHOTO)
+        // A bounds-only decode always returns null (it only fills outWidth/outHeight), so only a missing
+        // stream is an error here, never the decode's result.
+        val boundsStream = resolver.openInputStream(uri) ?: throw ScanException(ScanError.BAD_PHOTO)
+        boundsStream.use { BitmapFactory.decodeStream(it, null, bounds) }
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw ScanException(ScanError.BAD_PHOTO)
 
-        val options = BitmapFactory.Options().apply { inSampleSize = ScanPhotoMath.inSampleSize(bounds.outWidth, bounds.outHeight) }
+        val options = BitmapFactory.Options().apply {
+            inSampleSize = ScanPhotoMath.inSampleSize(bounds.outWidth, bounds.outHeight)
+            // strip() drops the ICC profile (APP2), so the pixels must already be plain sRGB
+            inPreferredColorSpace = ColorSpace.get(ColorSpace.Named.SRGB)
+        }
         val decoded = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) } ?: throw ScanException(ScanError.BAD_PHOTO)
         val orientation = runCatching {
             resolver.openInputStream(uri)?.use { ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL) }

@@ -31,8 +31,11 @@ class AndroidNetworkMonitor @Inject constructor(
                     state.value = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
                 }
 
+                // Not current(): while onLost runs, activeNetwork can still be the lost network (seen on
+                // the A12 in airplane mode). A new default network always reports itself through
+                // onCapabilitiesChanged (API 26+), which turns this back on.
                 override fun onLost(network: Network) {
-                    state.value = current()
+                    state.value = false
                 }
 
                 override fun onUnavailable() {

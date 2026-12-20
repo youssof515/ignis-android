@@ -110,5 +110,24 @@ Same screens for every athlete and coach; only the palette changes. ✅ = checke
 | Day older than 7 days: no Add / edit | ✅ | ✅ | – | – |
 | Auto-calculate targets (matches hand calculation), edit, save | – | – | ✅ (ember1: 3010 kcal, P 156, C 408, F 84) | ✅ (violet1: 2290 kcal, P 120, C 309, F 64) |
 | 7-day adherence + today's log, read-only | – | – | ⏳ | ✅ |
-| Row-level security (probe): linked coach reads, unlinked sees nothing, athlete with a coach can't set own targets | ⏳ | ✅ (coach1/coach2/violet1) | ✅ coach1 sees 0 rows | ✅ |
+| Row-level security (probe): linked coach reads, unlinked sees nothing, athlete with a coach can't set own targets | ✅ (run in Mission 14) | ✅ (coach1/coach2/violet1) | ✅ coach1 sees 0 rows | ✅ |
 | Font scale 1.3 | ✅ Food, Quick add | ✅ Food, Add amount | – | ⏳ |
+
+## AI food scanner (Mission 14)
+
+Same screens for both genders; only the palette changes. ✅ = checked on the A12 (SM-A125F, font 1.0) on 2026-12-20; ⏳ = not checked yet.
+
+| Screen / feature | Male athlete (ember1) | Female athlete (violet1) | Male coach (coach1) | Female coach (coach2) |
+|---|---|---|---|---|
+| "Scan" + BETA chip next to "+ Add" in each meal | ✅ | ⏳ | – | – |
+| Consent screen on first use; "Not now" sends nothing (0 scan-food calls) | ✅ | ⏳ | – | – |
+| Consent shown once (second Scan goes straight to the photo step, "10 scans left today") | ✅ | ⏳ | – | – |
+| Offline (airplane mode while the app is open): Scan disabled, "Scanning needs internet."; back on when online | ✅ (after the onLost fix) | ⏳ | – | – |
+| Settings "AI food scanning": Off revokes → Scan shows the consent again; On → consent dialog → Accept | ✅ | ⏳ | – | – |
+| Gallery: the system Photo Picker opens, no storage permission | ✅ | ⏳ | – | – |
+| Plate scan (gallery photo) → review → edit grams → log → rings update | ⏳ (first try hit the decode bug, now fixed) | ⏳ | – | – |
+| Camera path (system camera app) → review | ⏳ | ⏳ | – | – |
+| Daily-limit message (usage set to 10 in SQL by the owner) | – | ⏳ | – | – |
+| Coach sees the camera icon on a scanned log, read-only | – | – | ⏳ | ⏳ |
+| Row-level security (probe): own ai_consents row only; scan_usage, direct insert, consume_scan, refund_scan refused | ✅ (my_scans_left = 10) | ⏳ | – | – |
+| Font scale 1.3 (Scan screen, review, Settings) | ⏳ | ⏳ | – | – |
