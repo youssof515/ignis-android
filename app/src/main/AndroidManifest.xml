@@ -4,6 +4,9 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Rest timer: a short vibration when the rest ends (never in silent mode). -->
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- The food scanner is disabled offline ("Scanning needs internet."). No camera or storage permission: the system camera
+         app and the Photo Picker hand over one photo each. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <application
         android:name=".IgnisApplication"
         android:allowBackup="true"
@@ -29,6 +32,16 @@
                 android:name="androidx.work.WorkManagerInitializer"
                 android:value="androidx.startup"
                 tools:node="remove" />
+        </provider>
+        <!-- The food scanner: the camera app writes one photo into cache/scan/; it is deleted right after it is compressed. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.scanphotos"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/scan_photo_paths" />
         </provider>
     </application>
 </manifest>

@@ -52,7 +52,11 @@ class FoodViewModel @Inject constructor(
     private val store: FoodLogStore,
     private val uploader: FoodLogUploader,
     private val clock: Clock,
+    network: com.ignis.app.domain.repository.NetworkMonitor,
 ) : ViewModel() {
+
+    /** The Scan buttons are disabled offline. */
+    val isOnline: StateFlow<Boolean> = network.isOnline
 
     private val today: LocalDate = LocalDate.now(clock)
     private val _uiState = MutableStateFlow(FoodUiState(date = today, today = today))

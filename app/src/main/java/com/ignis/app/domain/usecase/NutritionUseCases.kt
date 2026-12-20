@@ -6,6 +6,7 @@ import com.ignis.app.domain.nutrition.CustomFoodDraft
 import com.ignis.app.domain.nutrition.Food
 import com.ignis.app.domain.nutrition.FoodHistory
 import com.ignis.app.domain.nutrition.FoodLog
+import com.ignis.app.domain.nutrition.FoodMatch
 import com.ignis.app.domain.nutrition.FoodMatcher
 import com.ignis.app.domain.nutrition.LogBook
 import com.ignis.app.domain.nutrition.LogItem
@@ -294,8 +295,11 @@ class SearchFoodsUseCase @Inject constructor(
 
 /** A name (from the meal scanner or anywhere else) to the best foods row, or null. */
 class MatchFoodUseCase @Inject constructor(private val repository: NutritionRepository) {
-    suspend operator fun invoke(name: String): Result<Food?> =
-        repository.searchFoods(name, 10).map { FoodMatcher.best(name, it) }
+    suspend operator fun invoke(name: String): Result<Food?> = match(name).map { it?.food }
+
+    /** The best row with its score (the scanner uses the score for "Check this"). */
+    suspend fun match(name: String): Result<FoodMatch?> =
+        repository.searchFoods(name, 10).map { FoodMatcher.bestWithScore(name, it) }
 }
 
 class CreateCustomFoodUseCase @Inject constructor(private val repository: NutritionRepository) {

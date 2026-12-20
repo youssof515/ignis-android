@@ -37,6 +37,7 @@ import com.ignis.app.core.designsystem.components.IgnisTextField
 import com.ignis.app.core.designsystem.components.ListCard
 import com.ignis.app.core.designsystem.components.OutlineGlassButton
 import com.ignis.app.domain.nutrition.MealType
+import com.ignis.app.feature.athlete.nutrition.LogTitle
 import com.ignis.app.feature.athlete.nutrition.fmtG
 import com.ignis.app.feature.athlete.nutrition.fmtKcal
 import com.ignis.app.feature.athlete.nutrition.parseNumber
@@ -180,7 +181,7 @@ private fun TodayCard(state: CoachNutritionUiState) {
                 Text(meal.label, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                 logs.forEach { log ->
                     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                        Text(log.foodName, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+                        LogTitle(log)
                         Text(log.subtitle(), style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
                     }
                 }

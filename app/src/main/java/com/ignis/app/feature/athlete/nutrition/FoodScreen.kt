@@ -49,6 +49,7 @@ import com.ignis.app.domain.nutrition.FoodLog
 import com.ignis.app.domain.nutrition.MealType
 import com.ignis.app.domain.nutrition.RejectReason
 import com.ignis.app.domain.nutrition.SyncState
+import com.ignis.app.feature.athlete.nutrition.scan.ScanMessages
 import com.ignis.app.ui.theme.EmberRed
 import com.ignis.app.ui.theme.EmberRedText
 import com.ignis.app.ui.theme.ErrorRed
@@ -67,15 +68,23 @@ internal fun parseNumber(text: String): Double? = text.trim().replace(',', '.').
 @Composable
 fun FoodRoute(
     onAddFood: (LocalDate, MealType) -> Unit,
+    onScanFood: (LocalDate, MealType) -> Unit,
     viewModel: FoodViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val online by viewModel.isOnline.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.load() }
-    FoodScreen(state, viewModel, onAddFood)
+    FoodScreen(state, online, viewModel, onAddFood, onScanFood)
 }
 
 @Composable
-private fun FoodScreen(state: FoodUiState, vm: FoodViewModel, onAddFood: (LocalDate, MealType) -> Unit) {
+private fun FoodScreen(
+    state: FoodUiState,
+    online: Boolean,
+    vm: FoodViewModel,
+    onAddFood: (LocalDate, MealType) -> Unit,
+    onScanFood: (LocalDate, MealType) -> Unit,
+) {
     var editing by remember { mutableStateOf<FoodLog?>(null) }
     Column(
         Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
@@ -90,11 +99,14 @@ private fun FoodScreen(state: FoodUiState, vm: FoodViewModel, onAddFood: (LocalD
         } else {
             state.error?.let { Text("$it · showing what is saved on this phone", style = MaterialTheme.typography.bodyMedium, color = TextSecondary) }
             SummaryCard(state, vm)
+            if (!online && state.canEdit) Text(ScanMessages.OFFLINE, style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
             state.meals.forEach { section ->
                 MealCard(
                     section = section,
                     state = state,
                     onAdd = { onAddFood(state.date, section.meal) },
+                    online = online,
+                    onScan = { onScanFood(state.date, section.meal) },
                     onCopy = { vm.onCopyYesterday(section.meal) },
                     onOpen = { editing = it },
                     onDiscard = vm::onDelete,
@@ -158,6 +170,8 @@ private fun MealCard(
     section: MealSection,
     state: FoodUiState,
     onAdd: () -> Unit,
+    online: Boolean,
+    onScan: () -> Unit,
     onCopy: () -> Unit,
     onOpen: (FoodLog) -> Unit,
     onDiscard: (FoodLog) -> Unit,
@@ -168,8 +182,8 @@ private fun MealCard(
                 Text(section.meal.label.uppercase(), style = MaterialTheme.typography.labelSmall, color = TextSecondary)
                 if (section.logs.isNotEmpty()) Text("${section.kcal} kcal", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
             }
-            // Room for a "Scan" button here in Mission 14 (AI food scanner).
             if (state.canEdit) {
+                ScanButton(enabled = online, onClick = onScan)
                 TextButton(onClick = onAdd, modifier = Modifier.heightIn(min = 48.dp)) { Text("+ Add", color = EmberRedText, style = MaterialTheme.typography.titleMedium) }
             }
         }
@@ -193,7 +207,7 @@ private fun LogRow(log: FoodLog, canEdit: Boolean, onOpen: (FoodLog) -> Unit, on
             .padding(vertical = 6.dp),
         verticalArrangement = Arrangement.Center,
     ) {
-        Text(log.foodName, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+        LogTitle(log)
         Text(log.subtitle(), style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
         when (log.sync) {
             SyncState.PENDING -> Text("Waiting to sync", style = MaterialTheme.typography.labelSmall, color = TextMuted)

@@ -85,4 +85,15 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindFoodLogStore(impl: com.ignis.app.data.local.DataStoreFoodLogStore): com.ignis.app.domain.repository.FoodLogStore
+
+    @Binds
+    @Singleton
+    abstract fun bindScanRepository(impl: com.ignis.app.data.remote.SupabaseScanRepository): com.ignis.app.domain.repository.ScanRepository
+
+    @Binds
+    abstract fun bindPhotoCompressor(impl: com.ignis.app.data.scan.AndroidPhotoCompressor): com.ignis.app.domain.scan.PhotoCompressor
+
+    @Binds
+    @Singleton
+    abstract fun bindNetworkMonitor(impl: com.ignis.app.data.scan.AndroidNetworkMonitor): com.ignis.app.domain.repository.NetworkMonitor
 }
