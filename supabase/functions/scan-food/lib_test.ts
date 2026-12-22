@@ -4,6 +4,7 @@
 import { assertEquals, assertStrictEquals } from "jsr:@std/assert@1";
 import {
   base64DecodedLength,
+  geminiErrorSummary,
   geminiRequest,
   looksLikeJpeg,
   MAX_GRAMS,
@@ -194,4 +195,29 @@ Deno.test("geminiRequest sends thinkingConfig only when a budget is set, and 409
   const withBudget = geminiRequest("AAAA", 512) as any;
   assertEquals(withBudget.generationConfig.thinkingConfig, { thinkingBudget: 512 });
   assertEquals(withBudget.contents[0].parts[0].inlineData, { mimeType: "image/jpeg", data: "AAAA" });
+});
+
+Deno.test("geminiErrorSummary keeps status, reason codes and a short clean message", () => {
+  const badKey = {
+    error: {
+      code: 400,
+      message: "API key not valid. Please pass a valid API key.",
+      status: "INVALID_ARGUMENT",
+      details: [{ "@type": "type.googleapis.com/google.rpc.ErrorInfo", reason: "API_KEY_INVALID" }],
+    },
+  };
+  assertEquals(
+    geminiErrorSummary(badKey),
+    "INVALID_ARGUMENT | API_KEY_INVALID | API key not valid. Please pass a valid API key.",
+  );
+  const budget = { error: { message: "Budget 0 is invalid. This model only works in thinking mode.", status: "INVALID_ARGUMENT" } };
+  assertEquals(geminiErrorSummary(budget), "INVALID_ARGUMENT | Budget 0 is invalid. This model only works in thinking mode.");
+  // long key- or data-like runs are cut out, the message is capped
+  const leaky = { error: { message: `bad value AIzaSyD${"x".repeat(40)} here ${"word ".repeat(60)}` } };
+  const summary = geminiErrorSummary(leaky);
+  assertEquals(summary.includes("AIza"), false);
+  assertEquals(summary.length <= 160, true);
+  assertEquals(geminiErrorSummary(null), "unknown");
+  assertEquals(geminiErrorSummary({ error: "nope" }), "unknown");
+  assertEquals(geminiErrorSummary({}), "unknown");
 });

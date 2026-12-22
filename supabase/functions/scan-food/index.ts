@@ -9,12 +9,14 @@
 // Secrets (Supabase dashboard -> Edge Functions -> Secrets):
 //   GEMINI_API_KEY (required), GEMINI_MODEL (required, no default), GEMINI_THINKING_BUDGET (optional integer -1..32768).
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase.
-// The photo is never stored or logged; logs hold only step names, status codes and durations.
+// The photo is never stored or logged; logs hold only step names, status codes and durations, plus Google's short
+// error reason when Gemini refuses a call (geminiErrorSummary in lib.ts).
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { decodeBase64 } from "jsr:@std/encoding@1/base64";
 import {
   base64DecodedLength,
+  geminiErrorSummary,
   geminiRequest,
   looksLikeJpeg,
   parseGeminiResponse,
@@ -38,7 +40,7 @@ function json(status: number, body: unknown): Response {
   });
 }
 
-/** The only thing ever logged: which step, which status, how long. */
+/** What is logged for every step: which step, which status, how long (the Gemini error summary is the only extra). */
 function logStep(step: string, status: number, startedAt: number): void {
   console.log(JSON.stringify({ fn: "scan-food", step, status, ms: Date.now() - startedAt }));
 }
@@ -140,7 +142,10 @@ async function handle(req: Request, startedAt: number): Promise<Response> {
     });
     logStep("gemini", response.status, geminiStarted);
     if (!response.ok) {
-      await response.body?.cancel(); // never read or forward Google's error text
+      // Google's error never goes to the app; a short summary goes to our logs so a bad key / model /
+      // thinking budget can be told apart (they all answer 400).
+      const reason = geminiErrorSummary(await response.json().catch(() => null));
+      console.log(JSON.stringify({ fn: "scan-food", step: "gemini_error", status: response.status, reason }));
       failure = response.status === 429 ? "ai_busy" : "ai_unavailable";
     } else {
       items = parseGeminiResponse(await response.json());

@@ -174,6 +174,36 @@ export function parseGeminiResponse(data: unknown): ScanItem[] | null {
   return sanitizeItems((obj as Record<string, unknown>).items);
 }
 
+/**
+ * Google's error body reduced to what we need to fix the configuration (bad key, wrong model, thinking budget the
+ * model refuses): its status, its reason codes and a short cleaned message. Only logged, never sent to the app.
+ * Long unbroken runs (anything key- or data-like) are cut out of the message.
+ */
+export function geminiErrorSummary(body: unknown): string {
+  // deno-lint-ignore no-explicit-any
+  const error = (body as any)?.error;
+  if (error === null || typeof error !== "object") return "unknown";
+  const status = typeof error.status === "string" ? error.status.replace(/[^A-Z_]/g, "").slice(0, 40) : "";
+  const reasons = Array.isArray(error.details)
+    ? error.details
+      // deno-lint-ignore no-explicit-any
+      .map((d: any) => d?.reason)
+      .filter((r: unknown): r is string => typeof r === "string")
+      .map((r: string) => r.replace(/[^A-Z_]/g, "").slice(0, 40))
+      .filter((r: string) => r.length > 0)
+      .slice(0, 3)
+    : [];
+  const message = typeof error.message === "string"
+    ? error.message
+      .replace(/[^\w .,:;'()-]/g, " ")
+      .replace(/\S{33,}/g, "…")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 160)
+    : "";
+  return [status, ...reasons, message].filter((s) => s.length > 0).join(" | ") || "unknown";
+}
+
 /** Decoded size of a base64 string without decoding it (used before the real decode). */
 export function base64DecodedLength(b64: string): number {
   const padding = b64.endsWith("==") ? 2 : b64.endsWith("=") ? 1 : 0;
