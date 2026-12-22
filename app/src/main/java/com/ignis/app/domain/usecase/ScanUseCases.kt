@@ -43,6 +43,9 @@ class ScanFoodUseCase @Inject constructor(
     private val repository: ScanRepository,
     private val matchFood: MatchFoodUseCase,
 ) {
+    /** The scan screen is gone for good: delete a camera photo that was never scanned (e.g. camera cancelled). */
+    fun discardPhotos() = compressor.discardTemporaryPhotos()
+
     suspend operator fun invoke(photoUri: String): Result<ScanOutcome> {
         val jpeg = compressor.compress(photoUri).getOrElse {
             return Result.failure(it as? ScanException ?: ScanException(ScanError.BAD_PHOTO, it))

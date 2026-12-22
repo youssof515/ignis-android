@@ -1,6 +1,9 @@
 package com.ignis.app.feature.nutrition
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import com.ignis.app.FakeAuthRepository
 import com.ignis.app.FakeFoodLogScheduler
 import com.ignis.app.FakeFoodLogStore
@@ -44,6 +47,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -70,11 +74,13 @@ class ScanViewModelTest {
     @Before fun setUp() = Dispatchers.setMain(dispatcher)
     @After fun tearDown() = Dispatchers.resetMain()
 
-    private fun vm(): ScanViewModel {
+    private fun handle() = SavedStateHandle(mapOf("date" to TODAY.toString(), "meal" to "lunch"))
+
+    private fun vm(handle: SavedStateHandle = handle()): ScanViewModel {
         auth.state.value = AuthState.SignedIn(UserProfile("u1", UserRole.ATHLETE, "Sam", Gender.MALE))
         val uploader = FoodLogUploader(auth, nutrition, store, testClock)
         return ScanViewModel(
-            SavedStateHandle(mapOf("date" to TODAY.toString(), "meal" to "lunch")),
+            handle,
             ObserveAuthStateUseCase(auth),
             GetScanConsentUseCase(scans),
             AcceptScanConsentUseCase(scans),
@@ -291,5 +297,74 @@ class ScanViewModelTest {
         assertEquals(listOf(SCAN_CONSENT_VERSION), scans.accepted)
         assertEquals(true, settings.uiState.value.enabled)
         assertFalse(settings.uiState.value.showConsent)
+    }
+
+    // ------------------------------------------------------------------ camera: activity / process death
+
+    /** What Android hands to the next ViewModel after the activity or the process was killed. */
+    private fun restored(from: SavedStateHandle) = SavedStateHandle(from.keys().associateWith { from.get<Any?>(it) })
+
+    @Test fun cameraPhotoSurvivesTheScreenBeingKilledWhileTheCameraIsOpen() {
+        scans.consent = Result.success(1)
+        scans.scanResult = twoItems()
+        val saved = handle()
+        val before = vm(saved)
+        before.onCameraStarted("content://com.ignis.app.scanphotos/scan/meal_1.jpg")
+        assertEquals("content://com.ignis.app.scanphotos/scan/meal_1.jpg", saved.get<String>(ScanViewModel.KEY_CAMERA_URI))
+
+        val restoredHandle = restored(saved)
+        val after = vm(restoredHandle) // a new ViewModel, as after "Don't keep activities" or process death
+        after.onCameraResult(saved = true)
+
+        assertEquals(listOf("content://com.ignis.app.scanphotos/scan/meal_1.jpg"), compressor.uris)
+        assertEquals(ScanStep.REVIEW, after.uiState.value.step)
+        assertEquals(2, after.uiState.value.items.size)
+        assertNull(restoredHandle.get<String>(ScanViewModel.KEY_CAMERA_URI))
+    }
+
+    @Test fun cameraCancelledSendsNothingAndForgetsTheUri() {
+        scans.consent = Result.success(1)
+        val saved = handle()
+        val vm = vm(saved)
+        vm.onCameraStarted("content://x/meal_2.jpg")
+        vm.onCameraResult(saved = false)
+        assertTrue(compressor.uris.isEmpty())
+        assertTrue(scans.scans.isEmpty())
+        assertNull(saved.get<String>(ScanViewModel.KEY_CAMERA_URI))
+        assertEquals(ScanStep.PICK, vm.uiState.value.step)
+    }
+
+    @Test fun theStartUpConsentCheckDoesntSendARunningScanBackToPick() = runTest(dispatcher) {
+        scans.consent = Result.success(1)
+        scans.scanGate = CompletableDeferred()
+        val vm = vm()
+        vm.onCameraStarted("content://x/meal_3.jpg")
+        vm.onCameraResult(saved = true)
+        assertEquals(ScanStep.LOADING, vm.uiState.value.step)
+        vm.checkConsent() // what a recreated screen does at start
+        assertEquals(ScanStep.LOADING, vm.uiState.value.step)
+        scans.scanGate!!.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(ScanStep.REVIEW, vm.uiState.value.step)
+        vm.checkConsent()
+        assertEquals(ScanStep.REVIEW, vm.uiState.value.step)
+    }
+
+    @Test fun leavingTheScreenDeletesCameraLeftoversButNotAPendingCameraPhoto() {
+        scans.consent = Result.success(1)
+        val gone = ViewModelStore()
+        ViewModelProvider(gone, factory { vm() })[ScanViewModel::class.java]
+        gone.clear()
+        assertEquals(1, compressor.discarded)
+
+        val killedWithCameraOpen = ViewModelStore()
+        ViewModelProvider(killedWithCameraOpen, factory { vm() })[ScanViewModel::class.java].onCameraStarted("content://x/meal_4.jpg")
+        killedWithCameraOpen.clear()
+        assertEquals(1, compressor.discarded) // unchanged: the photo goes to the next ViewModel
+    }
+
+    private fun factory(make: () -> ViewModel) = object : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T = make() as T
     }
 }

@@ -68,8 +68,13 @@ class SupabaseAuthRepository @Inject constructor(
     override val authState: Flow<AuthState> = combine(client.auth.sessionStatus, profileRefresh) { status, _ -> status }
         .transformLatest { status ->
             val last = lastSent
+            debugLog { "auth status ${status::class.simpleName} (last ${last?.let { it::class.simpleName }})" }
             val state: AuthState? = when (status) {
-                is SessionStatus.Initializing -> AuthState.Loading
+                // supabase-kt reports Initializing again when the app comes back after a few seconds away (seen on the
+                // A12: back from the camera app or the home screen). For a user already signed in, keep the screen: the
+                // next status decides (same user = quiet reload, no session = signed out). Turning it into Loading
+                // rebuilt the whole navigation and dropped the athlete on Today, e.g. in the middle of a food scan.
+                is SessionStatus.Initializing -> if (last is AuthState.SignedIn) null else AuthState.Loading
                 is SessionStatus.NotAuthenticated -> AuthState.SignedOut
                 // A failed token refresh (offline): the session is kept and retried by supabase-kt. Keep the current
                 // screen; signing the user out here would throw an offline athlete out of a running workout.

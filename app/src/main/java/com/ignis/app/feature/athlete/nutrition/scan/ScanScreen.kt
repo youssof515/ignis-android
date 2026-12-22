@@ -37,12 +37,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -79,13 +77,11 @@ fun ScanRoute(onBack: () -> Unit, viewModel: ScanViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     LaunchedEffect(state.done, state.declined) { if (state.done || state.declined) onBack() }
-    // the camera's temporary file never outlives the screen
-    DisposableEffect(Unit) { onDispose { ScanCameraFiles.clear(context) } }
+    // The camera's temporary file is deleted by compress() and by ScanViewModel.onCleared(), never on dispose:
+    // the activity can be recreated while the camera app is open, and the new photo must survive that.
 
-    var cameraUri by rememberSaveable { mutableStateOf<String?>(null) }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
-        viewModel.onPhoto(if (saved) cameraUri else null)
-        cameraUri = null
+        viewModel.onCameraResult(saved)
     }
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> viewModel.onPhoto(uri?.toString()) }
     var noCamera by remember { mutableStateOf(false) }
@@ -121,9 +117,10 @@ fun ScanRoute(onBack: () -> Unit, viewModel: ScanViewModel = hiltViewModel()) {
                 onCamera = {
                     try {
                         val uri = ScanCameraFiles.newUri(context)
-                        cameraUri = uri.toString()
+                        viewModel.onCameraStarted(uri.toString())
                         camera.launch(uri)
                     } catch (e: ActivityNotFoundException) {
+                        viewModel.onCameraResult(saved = false)
                         noCamera = true
                     }
                 },

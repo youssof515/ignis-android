@@ -111,4 +111,10 @@ class ScanReviewTest {
         val e = ScanFoodUseCase(FakePhotoCompressor(), scanRepo, MatchFoodUseCase(FakeNutritionRepository()))("u").exceptionOrNull() as ScanException
         assertEquals(ScanError.DAILY_LIMIT, e.error)
     }
+
+    @Test fun discardPhotosDeletesTheCameraLeftovers() {
+        val compressor = FakePhotoCompressor()
+        ScanFoodUseCase(compressor, FakeScanRepository(), MatchFoodUseCase(FakeNutritionRepository())).discardPhotos()
+        assertEquals(1, compressor.discarded)
+    }
 }

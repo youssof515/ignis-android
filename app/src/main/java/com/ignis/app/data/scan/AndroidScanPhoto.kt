@@ -33,6 +33,7 @@ object ScanCameraFiles {
 
     /** A new empty file for the camera app to write into, as a content:// uri. */
     fun newUri(context: Context): Uri {
+        clear(context) // leftovers of a cancelled camera or a killed app; nothing else is waiting when Take photo is tapped
         val dir = File(context.cacheDir, DIR).apply { mkdirs() }
         val file = File.createTempFile("meal_", ".jpg", dir)
         return FileProvider.getUriForFile(context, authority(context), file)
@@ -42,12 +43,24 @@ object ScanCameraFiles {
     fun clear(context: Context) {
         File(context.cacheDir, DIR).listFiles()?.forEach { it.delete() }
     }
+
+    /**
+     * At app start: deletes only photos older than an hour, never a fresh one (after process death the app starts
+     * again just before the camera's photo is handed back, and that photo must survive).
+     */
+    fun clearStale(context: Context, nowMs: Long = System.currentTimeMillis()) {
+        File(context.cacheDir, DIR).listFiles()
+            ?.filter { ScanPhotoMath.isStaleTempPhoto(it.lastModified(), nowMs) }
+            ?.forEach { it.delete() }
+    }
 }
 
 /** Decodes small (inSampleSize), scales to 1024 px, turns it upright, re-encodes at 80 and strips any metadata. */
 class AndroidPhotoCompressor @Inject constructor(
     @ApplicationContext private val context: Context,
 ) : PhotoCompressor {
+
+    override fun discardTemporaryPhotos() = ScanCameraFiles.clear(context)
 
     override suspend fun compress(uri: String): Result<ByteArray> = withContext(Dispatchers.IO) {
         try {

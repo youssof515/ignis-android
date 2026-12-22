@@ -87,4 +87,13 @@ class ScanPhotoTest {
         assertNull(JpegMetadata.strip(jpeg(soi, byteArrayOf(0xFF.toByte(), 0xE1.toByte(), 0x7F, 0x00)))) // length past the end
         assertNull(JpegMetadata.strip(jpeg(soi, app0))) // no picture
     }
+
+    @Test fun onlyCameraPhotosOlderThanAnHourAreStaleAtAppStart() {
+        val now = 10_000_000_000L
+        assertFalse(ScanPhotoMath.isStaleTempPhoto(modifiedAtMs = now, nowMs = now))
+        assertFalse(ScanPhotoMath.isStaleTempPhoto(modifiedAtMs = now - 59 * 60_000L, nowMs = now)) // just taken before a process death
+        assertFalse(ScanPhotoMath.isStaleTempPhoto(modifiedAtMs = now - 60 * 60_000L, nowMs = now))
+        assertTrue(ScanPhotoMath.isStaleTempPhoto(modifiedAtMs = now - 61 * 60_000L, nowMs = now))
+        assertTrue(ScanPhotoMath.isStaleTempPhoto(modifiedAtMs = 0L, nowMs = now))
+    }
 }

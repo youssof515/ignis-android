@@ -44,6 +44,10 @@ class FakeScanRepository : ScanRepository {
 class FakePhotoCompressor : PhotoCompressor {
     var result: Result<ByteArray> = Result.success(byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xD9.toByte()))
     val uris = mutableListOf<String>()
+    var discarded = 0
+    override fun discardTemporaryPhotos() {
+        discarded++
+    }
     override suspend fun compress(uri: String): Result<ByteArray> {
         uris += uri
         return result

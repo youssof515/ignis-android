@@ -81,7 +81,7 @@ data class ScanUiState(
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class ScanViewModel @Inject constructor(
-    savedStateHandle: SavedStateHandle,
+    private val savedStateHandle: SavedStateHandle,
     private val observeAuth: ObserveAuthStateUseCase,
     private val getConsent: GetScanConsentUseCase,
     private val acceptConsent: AcceptScanConsentUseCase,
@@ -122,14 +122,25 @@ class ScanViewModel @Inject constructor(
     // ------------------------------------------------------------------ consent
 
     fun checkConsent() {
+        // Back from the camera after the activity / the app was recreated: the photo is already being scanned (or
+        // reviewed), and the start-up check must not send the screen back to "pick". The server checks the consent anyway.
+        if (photoInFlight()) return
         _uiState.update { it.copy(step = ScanStep.CHECKING, error = null, errorKind = null) }
         viewModelScope.launch {
             getConsent().fold(
-                onSuccess = { accepted -> if (accepted) toPick() else _uiState.update { it.copy(step = ScanStep.CONSENT) } },
-                onFailure = { e -> showError(ScanStep.CHECKING, e) },
+                onSuccess = { accepted ->
+                    when {
+                        photoInFlight() -> Unit
+                        accepted -> toPick()
+                        else -> _uiState.update { it.copy(step = ScanStep.CONSENT) }
+                    }
+                },
+                onFailure = { e -> if (!photoInFlight()) showError(ScanStep.CHECKING, e) },
             )
         }
     }
+
+    private fun photoInFlight(): Boolean = scanJob?.isActive == true || _uiState.value.step == ScanStep.REVIEW
 
     fun onAcceptConsent() {
         _uiState.update { it.copy(isBusy = true, error = null) }
@@ -150,6 +161,20 @@ class ScanViewModel @Inject constructor(
     }
 
     // ------------------------------------------------------------------ scan
+
+    /**
+     * The camera app is about to write into [uri]. Kept in the saved state, not in the composable: the activity (with
+     * "Don't keep activities") or the whole app (low memory, common on the A12) can be killed while the camera is open.
+     */
+    fun onCameraStarted(uri: String) {
+        savedStateHandle[KEY_CAMERA_URI] = uri
+    }
+
+    /** The camera app is back; [saved] = the athlete kept a photo. The pending uri comes from the saved state. */
+    fun onCameraResult(saved: Boolean) {
+        val uri = savedStateHandle.remove<String>(KEY_CAMERA_URI)
+        onPhoto(if (saved) uri else null)
+    }
 
     /** The camera / Photo Picker result; null = the athlete backed out. */
     fun onPhoto(uri: String?) {
@@ -256,8 +281,19 @@ class ScanViewModel @Inject constructor(
         _uiState.update { it.copy(step = step, error = ScanMessages.of(kind), errorKind = kind) }
     }
 
+    /**
+     * The camera's temporary file never outlives the screen. Done here and not in the composable: the activity is
+     * often recreated while the camera app is open (seen on the A12), and that must not delete the new photo.
+     * Skipped while a camera photo is pending: then the activity was destroyed with the camera open ("Don't keep
+     * activities") and the photo is handed to the next ViewModel through the saved state. Leftovers: app start.
+     */
+    override fun onCleared() {
+        if (savedStateHandle.get<String>(KEY_CAMERA_URI) == null) scanFood.discardPhotos()
+    }
+
     companion object {
         const val SEARCH_DEBOUNCE_MS = 300L
+        const val KEY_CAMERA_URI = "scan_camera_uri"
     }
 }
 

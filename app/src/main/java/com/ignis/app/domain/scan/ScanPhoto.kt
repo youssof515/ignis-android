@@ -8,10 +8,19 @@ import kotlin.math.roundToInt
 fun interface PhotoCompressor {
     /** At most [ScanPhotoMath.MAX_SIDE] px on the long side, JPEG quality 80, upright, no EXIF / location. */
     suspend fun compress(uri: String): Result<ByteArray>
+
+    /** Deletes any photo the camera left behind (called when the scan screen is gone for good). */
+    fun discardTemporaryPhotos() {}
 }
 
 /** The plain maths of the resize (unit-tested without Android). */
 object ScanPhotoMath {
+    /** A camera photo older than this was abandoned (app killed, camera cancelled) and is deleted at app start. */
+    const val TEMP_PHOTO_MAX_AGE_MS = 60 * 60 * 1000L
+
+    /** True when a temporary camera photo last written at [modifiedAtMs] should be deleted at [nowMs]. */
+    fun isStaleTempPhoto(modifiedAtMs: Long, nowMs: Long): Boolean = nowMs - modifiedAtMs > TEMP_PHOTO_MAX_AGE_MS
+
     const val MAX_SIDE = 1024
     const val JPEG_QUALITY = 80
     /** Lower quality used once if a photo is still over the server's 1.5 MB limit (very rare at 1024 px). */
