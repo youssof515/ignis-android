@@ -115,19 +115,28 @@ Same screens for every athlete and coach; only the palette changes. ✅ = checke
 
 ## AI food scanner (Mission 14)
 
-Same screens for both genders; only the palette changes. ✅ = checked on the A12 (SM-A125F, font 1.0) on 2026-12-20; ⏳ = not checked yet.
+Same screens for both genders; only the palette changes. Checked on the A12 (SM-A125F) on 2026-12-20 and 2026-12-22, font 1.0 unless the cell says 1.3. ✅ = checked; "same code" = shared screen, not repeated for this account; ⏳ = still to do.
 
 | Screen / feature | Male athlete (ember1) | Female athlete (violet1) | Male coach (coach1) | Female coach (coach2) |
 |---|---|---|---|---|
-| "Scan" + BETA chip next to "+ Add" in each meal | ✅ | ⏳ | – | – |
-| Consent screen on first use; "Not now" sends nothing (0 scan-food calls) | ✅ | ⏳ | – | – |
-| Consent shown once (second Scan goes straight to the photo step, "10 scans left today") | ✅ | ⏳ | – | – |
-| Offline (airplane mode while the app is open): Scan disabled, "Scanning needs internet."; back on when online | ✅ (after the onLost fix) | ⏳ | – | – |
-| Settings "AI food scanning": Off revokes → Scan shows the consent again; On → consent dialog → Accept | ✅ | ⏳ | – | – |
-| Gallery: the system Photo Picker opens, no storage permission | ✅ | ⏳ | – | – |
-| Plate scan (gallery photo) → review → edit grams → log → rings update | ⏳ (first try hit the decode bug, now fixed) | ⏳ | – | – |
-| Camera path (system camera app) → review | ⏳ | ⏳ | – | – |
-| Daily-limit message (usage set to 10 in SQL by the owner) | – | ⏳ | – | – |
-| Coach sees the camera icon on a scanned log, read-only | – | – | ⏳ | ⏳ |
-| Row-level security (probe): own ai_consents row only; scan_usage, direct insert, consume_scan, refund_scan refused | ✅ (my_scans_left = 10) | ⏳ | – | – |
-| Font scale 1.3 (Scan screen, review, Settings) | ⏳ | ⏳ | – | – |
+| "Scan" + BETA chip next to "+ Add" in each meal | ✅ | ✅ at 1.3 (after the header fix: buttons wrap under the meal name) | – | – |
+| Consent screen on first use; "Not now" sends nothing (0 scan-food calls) | ✅ | ✅ at 1.3 | – | – |
+| Consent shown once (the next Scan goes straight to the photo step, "N scans left today") | ✅ | ✅ | – | – |
+| Offline (airplane mode while the app is open): Scan disabled, "Scanning needs internet."; back on when online | ✅ (after the onLost fix) | same code | – | – |
+| Settings "AI food scanning": Off revokes → Scan shows the consent again; On → consent dialog → Accept | ✅ | ✅ at 1.3 (toggle shown On) | – | – |
+| Gallery: the system Photo Picker opens, no storage permission | ✅ | ✅ at 1.3 | – | – |
+| Plate scan (gallery photo) → review → edit grams → log → rings update | ✅ (chicken 500 → 200 g; rings 1133 / 3010 kcal) | ✅ at 1.3 (3 items logged; rings 1783 / 2290 kcal) | – | – |
+| Camera path (system camera app) → review | same code | ✅ at 1.3; also with "Don't keep activities" ON (photo survives the activity being destroyed). Real-food camera photo: to do by Youssof | – | – |
+| Daily-limit message (usage set to 10 in SQL by the owner): 429, "You've used all 10 scans for today", buttons off | – | ✅ at 1.3 | – | – |
+| Coach sees the camera icon on a scanned log + the log + adherence, read-only | – | – | ✅ (ember1) | ✅ (violet1) |
+| Row-level security (probe): own ai_consents row only; scan_usage, direct insert, consume_scan, refund_scan refused | ✅ (my_scans_left = 10) | not probed (same policies, keyed on the user id) | – | – |
+| Font scale 1.3 (Scan screen, review, Settings) | same code | ✅ ("Scanned as …" wraps to 2 lines) | – | – |
+
+## Coming back to the app / auth (checked with Mission 14, 2026-12-22)
+
+| Check | Result |
+|---|---|
+| Mid-workout: set logged + rest timer running → home screen 15 s → back | ✅ ember1: same workout, set kept, rest timer kept counting (before the fix the app reopened on Today after ~5 s away) |
+| Sign out (Profile) → Welcome; sign in again → the right home | ✅ ember1 → athlete (red), violet1 → athlete (violet) |
+| Session revoked on the server (owner deleted violet1's auth.sessions) → reopen | ✅ violet1: Welcome ~2 s after reopening, no crash, no spinner; stays signed out after a restart; signing in again works |
+| Offline: airplane mode → home screen 15 s → back | ✅ ember1: same workout screen, still signed in; still signed in when back online |

@@ -73,12 +73,14 @@ Context: on the Samsung A12 (low-end, 60 Hz) Best For went from 100 % janky / 44
 
 ## Mission 14 phone checks (add to the Mission 14 list)
 
-- coach1 sees ember1's food log + 7-day adherence, read-only (not run in Mission 13: phone had no internet).
+- ~~coach1 sees ember1's food log + 7-day adherence, read-only~~ done on 2026-12-22 (also coach2 → violet1).
 - ~~RLS probe as ember1~~ done on 2026-12-20 (own food_logs only, set_nutrition_targets refused, scanner checks pass).
 
 ## AI food scanner (Mission 14)
 
 - **Cancel after upload**: Cancel stops the app waiting, but once the photo has reached scan-food the scan counts (the function takes the scan before calling Gemini; only Gemini failures are refunded).
 - **"Today" is UTC**: the 10-scan limit resets at midnight UTC (02:00 in Lebanon); "N scans left today" doesn't say so.
-- **Camera**: the system camera app (TakePicture) instead of CameraX: no new dependency, no CAMERA permission. One quick real-photo check still to do.
-- **Phone checks still open** (see `docs/parity.md`, AI food scanner): plate scan → edit grams → log → rings; coach1 + coach2 camera icon; violet1 daily limit (owner sets usage to 10 in SQL, then resets it); violet1 + font 1.3; camera path.
+- **Camera**: the system camera app (TakePicture) instead of CameraX: no new dependency, no CAMERA permission. Photo → review checked on the A12 (also with "Don't keep activities" ON). **Real-food camera photo: to do by Youssof.**
+- **The AI can see food that isn't there**: a camera photo with no food came back with 3 items (roasted chicken 450 g, lettuce, cherry tomatoes; two marked HIGH). Another empty photo correctly gave "No food found". The review step is the guard (nothing is logged unchecked); a stricter prompt or a minimum confidence could help later.
+- **Matching misses some names**: "cherry tomatoes" found no food (plural / two words) while "Tomato" exists; "sun-dried tomato" matched plain "Tomato" with a HIGH/MEDIUM chip. The review handles both (pick a food / change it). Improve `FoodMatcher` (plurals, head noun) when there's real data.
+- **Revoked sessions** are now caught when the app comes back (one GET /auth/v1/user after each Authenticated status). A deleted user (user_not_found) or a banned one is still only signed out at the next token refresh (up to an hour).
