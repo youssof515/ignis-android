@@ -1,6 +1,7 @@
 package com.ignis.app.feature.athlete.nutrition
 
-import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.heightIn
@@ -21,9 +22,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -39,6 +46,7 @@ import com.ignis.app.domain.nutrition.DaySummary
 import com.ignis.app.domain.nutrition.FoodLog
 import com.ignis.app.domain.nutrition.LogSource
 import com.ignis.app.ui.theme.AccentLight
+import com.ignis.app.ui.theme.EmberBlack
 import com.ignis.app.ui.theme.EmberRed
 import com.ignis.app.ui.theme.EmberRedText
 import com.ignis.app.ui.theme.GlassBorder
@@ -58,13 +66,14 @@ internal fun FoodLog.subtitle(): String {
 }
 
 /**
- * The kcal ring. The arc is drawn in the draw phase from a ready 0..1 fraction (computed in the ViewModel's summary),
- * nothing is measured or animated per frame. Over target the ring is simply full; the centre text shows the amount over.
+ * The kcal ring. The arc sweeps to its new fill with a dot riding its tip, and the centre number counts along
+ * ([NutritionAnimation], [NutritionMotion]). The animated values are read only in the draw phase (and by the centre
+ * number), so neither this card nor the screen recomposes per frame. The content description always holds the final values.
+ * Over target the ring is simply full with the dot at the top; the centre text shows the amount over.
  */
 @Composable
-fun KcalRing(summary: DaySummary, modifier: Modifier = Modifier, size: Dp = 176.dp) {
+internal fun KcalRing(summary: DaySummary, anim: NutritionAnimation, modifier: Modifier = Modifier, size: Dp = 176.dp) {
     val left = summary.kcalLeft
-    val fraction = summary.kcalFraction()
     val track = GlassBorderSoft
     val accent = EmberRed
     val light = AccentLight
@@ -74,57 +83,81 @@ fun KcalRing(summary: DaySummary, modifier: Modifier = Modifier, size: Dp = 176.
         else -> "${fmtKcal(summary.consumed.kcal)} of ${summary.targets?.kcal} kcal eaten, ${-left} kcal over"
     }
     Box(modifier.size(size).semantics { contentDescription = description }, contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(size)) {
-            val stroke = 16.dp.toPx()
-            val inset = stroke / 2
-            val arcSize = Size(this.size.width - stroke, this.size.height - stroke)
-            drawArc(track, 0f, 360f, useCenter = false, topLeft = Offset(inset, inset), size = arcSize, style = Stroke(stroke))
-            if (fraction > 0f) {
-                drawArc(
-                    brush = androidx.compose.ui.graphics.Brush.sweepGradient(listOf(light, accent, light), center = center),
-                    startAngle = -90f,
-                    sweepAngle = 360f * fraction,
-                    useCenter = false,
-                    topLeft = Offset(inset, inset),
-                    size = arcSize,
-                    style = Stroke(stroke, cap = StrokeCap.Round),
-                )
-            }
-        }
+        Spacer(
+            Modifier.size(size).drawWithCache {
+                // Built once per size / palette; only the reads in onDrawBehind change per frame.
+                val stroke = 16.dp.toPx()
+                val inset = stroke / 2
+                val arcSize = Size(this.size.width - stroke, this.size.height - stroke)
+                val radius = arcSize.width / 2
+                val mid = Offset(this.size.width / 2, this.size.height / 2)
+                val trackStroke = Stroke(stroke)
+                val arcStroke = Stroke(stroke, cap = StrokeCap.Round)
+                val brush = Brush.sweepGradient(listOf(light, accent, light), center = mid)
+                val dotRadius = stroke * 0.8f
+                val dotRing = Stroke(stroke * 0.22f)
+                onDrawBehind {
+                    drawArc(track, 0f, 360f, useCenter = false, topLeft = Offset(inset, inset), size = arcSize, style = trackStroke)
+                    val fraction = NutritionMotion.ringFraction(anim.consumed.value, anim.target)
+                    if (fraction > 0f) {
+                        drawArc(brush, -90f, 360f * fraction, useCenter = false, topLeft = Offset(inset, inset), size = arcSize, style = arcStroke)
+                        NutritionMotion.dotPosition(fraction, mid, radius)?.let { dot ->
+                            drawCircle(EmberBlack, dotRadius, dot)
+                            drawCircle(light, dotRadius, dot, style = dotRing)
+                        }
+                    }
+                }
+            },
+        )
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            when {
-                left == null -> {
-                    Text(fmtKcal(summary.consumed.kcal), style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.onBackground)
-                    Text("kcal eaten", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
-                }
-                left >= 0 -> {
-                    Text("$left", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.onBackground)
-                    Text("kcal left", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
-                    Text("${fmtKcal(summary.consumed.kcal)} / ${summary.targets?.kcal}", style = MaterialTheme.typography.bodyMedium, color = TextMuted)
-                }
-                else -> {
-                    Text("${-left}", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.onBackground)
-                    Text("kcal over", style = MaterialTheme.typography.labelSmall, color = EmberRedText)
-                    Text("${fmtKcal(summary.consumed.kcal)} / ${summary.targets?.kcal}", style = MaterialTheme.typography.bodyMedium, color = TextMuted)
-                }
+            RingNumber(anim)
+            RingLabel(anim)
+            if (summary.targets != null) {
+                Text("${fmtKcal(summary.consumed.kcal)} / ${summary.targets.kcal}", style = MaterialTheme.typography.bodyMedium, color = TextMuted)
             }
         }
     }
 }
 
-/** Protein / Carbs / Fat as three bars in the theme colours (accent, light accent, soft accent). Over target: "12 g over", not an error colour. */
+/** The counting number: the only thing that recomposes while the ring moves (once per new integer). Tabular digits, so it doesn't shake. */
 @Composable
-fun MacroBars(summary: DaySummary, modifier: Modifier = Modifier) {
+private fun RingNumber(anim: NutritionAnimation) {
+    val number by remember(anim) { derivedStateOf { NutritionMotion.center(anim.consumed.value, anim.target).number } }
+    Text(
+        number.toString(),
+        style = MaterialTheme.typography.headlineLarge.copy(fontFeatureSettings = "tnum"),
+        color = MaterialTheme.colorScheme.onBackground,
+        modifier = Modifier.graphicsLayer {
+            val s = anim.pop.value
+            scaleX = s
+            scaleY = s
+        },
+    )
+}
+
+/** "kcal left" / "kcal over" / "kcal eaten": recomposes only when the count crosses the target. */
+@Composable
+private fun RingLabel(anim: NutritionAnimation) {
+    val label by remember(anim) { derivedStateOf { NutritionMotion.center(anim.consumed.value, anim.target).label } }
+    Text(label.text, style = MaterialTheme.typography.labelSmall, color = if (label == NutritionMotion.CenterLabel.OVER) EmberRedText else TextSecondary)
+}
+
+/**
+ * Protein / Carbs / Fat as three bars in the theme colours (accent, light accent, soft accent), each filling after the
+ * ring is half way ([NutritionMotion.barDelayMs]). Over target: "12 g over", not an error colour. Texts show the final values.
+ */
+@Composable
+internal fun MacroBars(summary: DaySummary, anim: NutritionAnimation, modifier: Modifier = Modifier) {
     val t = summary.targets
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        MacroBar("Protein", summary.consumed.proteinG, t?.proteinG, summary.proteinFraction(), EmberRed)
-        MacroBar("Carbs", summary.consumed.carbsG, t?.carbsG, summary.carbsFraction(), AccentLight)
-        MacroBar("Fat", summary.consumed.fatG, t?.fatG, summary.fatFraction(), EmberRedText)
+        MacroBar("Protein", summary.consumed.proteinG, t?.proteinG, anim.protein, EmberRed)
+        MacroBar("Carbs", summary.consumed.carbsG, t?.carbsG, anim.carbs, AccentLight)
+        MacroBar("Fat", summary.consumed.fatG, t?.fatG, anim.fat, EmberRedText)
     }
 }
 
 @Composable
-private fun MacroBar(label: String, eaten: Double, target: Int?, fraction: Float, color: Color) {
+private fun MacroBar(label: String, eaten: Double, target: Int?, fill: Animatable<Float, AnimationVector1D>, color: Color) {
     val over = if (target != null && eaten > target) eaten - target else null
     val text = when {
         target == null -> "${fmtG(eaten)} g"
@@ -141,6 +174,7 @@ private fun MacroBar(label: String, eaten: Double, target: Int?, fraction: Float
             Modifier.fillMaxWidth().height(8.dp).drawBehind {
                 val r = CornerRadius(size.height / 2)
                 drawRoundRect(GlassBorderSoft, cornerRadius = r)
+                val fraction = fill.value.coerceIn(0f, 1f)
                 if (fraction > 0f) drawRoundRect(color, size = Size(size.width * fraction, size.height), cornerRadius = r)
             },
         )
