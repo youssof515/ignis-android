@@ -6,6 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 class MediaRepoTest {
@@ -55,6 +56,17 @@ class MediaRepoTest {
     }
 
     @Test
+    fun noManifestFile_isTreatedAsNoMedia() {
+        // A checkout without the exercise media: every screen falls back to the body drawing.
+        val none = ExerciseMediaRepository {
+            ExerciseMediaParser.parse(File("src/main/assets/no_such_folder/manifest.json").readText())
+        }
+        assertNull(none.mediaFor("dumbbell_curl", Gender.MALE))
+        assertNull(none.mediaFor("dumbbell_curl", Gender.FEMALE))
+        assertTrue(none.femaleEntries().isEmpty())
+    }
+
+    @Test
     fun thumbnail_isTheEndPicture_orTheSingle() {
         assertEquals("exercise_media/male/x_end.webp", maleOnly.thumbnail)
         assertEquals("exercise_media/male/plank_single.webp", plank.thumbnail)
@@ -64,9 +76,9 @@ class MediaRepoTest {
 
     @Test
     fun withTheRealManifest_hipThrustHasNoFemalePicture_andCurlHasBoth() {
-        val real = ExerciseMediaRepository {
-            ExerciseMediaParser.parse(File("src/main/assets/exercise_media/manifest.json").readText())
-        }
+        val file = File("src/main/assets/exercise_media/manifest.json")
+        assumeTrue("exercise media not in this checkout", file.isFile)
+        val real = ExerciseMediaRepository { ExerciseMediaParser.parse(file.readText()) }
         assertNull("female hip thrust must not fall back to the male picture", real.mediaFor("hip_thrust", Gender.FEMALE))
         assertNotNull(real.mediaFor("hip_thrust", Gender.MALE))
         assertTrue(real.mediaFor("dumbbell_curl", Gender.FEMALE)!!.hasPair)

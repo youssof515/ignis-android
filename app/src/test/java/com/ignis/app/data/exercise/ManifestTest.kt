@@ -5,6 +5,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Before
 import org.junit.Test
 
 class ManifestTest {
@@ -12,6 +14,12 @@ class ManifestTest {
     // Unit tests run with the module directory as the working directory.
     private val assets = File("src/main/assets")
     private val manifest by lazy { ExerciseMediaParser.parse(File(assets, "exercise_media/manifest.json").readText()) }
+
+    /** Checkouts without the exercise media (third-party licence) skip these checks instead of failing. */
+    @Before
+    fun mediaIsInThisCheckout() {
+        assumeTrue("exercise media not in this checkout", File(assets, "exercise_media/manifest.json").isFile)
+    }
 
     private fun paths(pair: MediaPair?) = listOfNotNull(pair?.start, pair?.end, pair?.single)
 

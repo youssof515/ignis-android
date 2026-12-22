@@ -3,6 +3,7 @@ package com.ignis.app.feature.credits
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 class SimpleMarkdownTest {
@@ -28,7 +29,9 @@ class SimpleMarkdownTest {
 
     @Test
     fun realAttributionFile_mentionsRepDbAndBodyHighlighter() {
-        val text = SimpleMarkdown.parse(File("src/main/assets/exercise_media/ATTRIBUTION.md").readText())
+        val file = File("src/main/assets/exercise_media/ATTRIBUTION.md")
+        assumeTrue("exercise media not in this checkout", file.isFile)
+        val text = SimpleMarkdown.parse(file.readText())
             .joinToString(" ") { it.toString() }
         assertTrue("RepDB" in text)
         assertTrue("react-native-body-highlighter" in text)

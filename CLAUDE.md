@@ -57,7 +57,7 @@ Fakes at the root: `FakeAuthRepository`, `FakeAthleteProfileRepository`, `FakeCo
 ## Assets
 `app/src/main/assets/` — `body/` (body_paths male/female JSON), `exercise_media/{male,female}/<slug>_start|end.webp` + `manifest.json`, `THIRD_PARTY_NOTICES.md`.
 
-## Database (Supabase, project opqrtfikvgghsaaxaxfe)
+## Database (Supabase, project <your-project-ref>)
 Tables: profiles, athlete_profiles, body_measurements, coach_athletes, invites, exercises, exercise_muscles, exercise_regions, programs, program_days, program_exercises, program_assignments. RPCs: exercise_prs, exercise_progress, weekly_volume, accept_invite, create_invite, remove_link, coach_dashboard, set_my_gender, assign_program, end_assignment, save_program, finish_workout, delete_workout. Workout tables: workout_sessions, workout_sets (writes only via RPCs). Nutrition (Mission 13): foods, nutrition_targets, food_logs; RPCs set_nutrition_targets, search_foods. Scanner (Mission 14, `docs/sql/mission_14_scan.sql`): ai_consents, scan_usage; RPCs accept_scan_consent, revoke_scan_consent, my_scans_left, consume_scan + refund_scan (service role only). SQL files in `docs/sql/` — write them, never run them.
 
 ## Docs
