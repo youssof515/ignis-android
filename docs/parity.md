@@ -140,3 +140,15 @@ Same screens for both genders; only the palette changes. Checked on the A12 (SM-
 | Sign out (Profile) → Welcome; sign in again → the right home | ✅ ember1 → athlete (red), violet1 → athlete (violet) |
 | Session revoked on the server (owner deleted violet1's auth.sessions) → reopen | ✅ violet1: Welcome ~2 s after reopening, no crash, no spinner; stays signed out after a restart; signing in again works |
 | Offline: airplane mode → home screen 15 s → back | ✅ ember1: same workout screen, still signed in; still signed in when back online |
+
+## Nutrition ring + macro bars animation (2026-12-22)
+
+Same code for both genders; only the palette changes (ring gradient, dot ring, bars). Checked on the A12, font 1.0 unless stated.
+
+| Check | Male athlete (ember1) | Female athlete (violet1) |
+|---|---|---|
+| First open of the Food tab: ring fills from 0 once (waits for the targets), number counts down, bars staggered, pop | ✅ | ✅ (also at font 1.3: centre fits) |
+| Log / delete: animates from the old values to the new | ✅ | ✅ (507 → 200 → 507 kcal left) |
+| Scan → log → over target: ring full, dot at the top, "kcal over" as before | – | ✅ |
+| Switching days: quick, no stagger, no pop | ✅ | ✅ |
+| "Remove animations": jumps to the final values (2–3 frames) | – | ✅ |
