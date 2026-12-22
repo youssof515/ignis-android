@@ -17,6 +17,7 @@ import { decodeBase64 } from "jsr:@std/encoding@1/base64";
 import {
   base64DecodedLength,
   geminiErrorSummary,
+  geminiFailure,
   geminiRequest,
   looksLikeJpeg,
   parseGeminiResponse,
@@ -146,7 +147,7 @@ async function handle(req: Request, startedAt: number): Promise<Response> {
       // thinking budget can be told apart (they all answer 400).
       const reason = geminiErrorSummary(await response.json().catch(() => null));
       console.log(JSON.stringify({ fn: "scan-food", step: "gemini_error", status: response.status, reason }));
-      failure = response.status === 429 ? "ai_busy" : "ai_unavailable";
+      failure = geminiFailure(response.status);
     } else {
       items = parseGeminiResponse(await response.json());
       if (items === null) failure = "ai_unavailable";

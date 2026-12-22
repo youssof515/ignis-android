@@ -175,6 +175,14 @@ export function parseGeminiResponse(data: unknown): ScanItem[] | null {
 }
 
 /**
+ * What a non-OK Gemini status means for the athlete. 429 (quota / rate limit) and 503 (model overloaded,
+ * "high demand") are "busy, try again in a minute"; anything else is "unavailable". Both refund the scan.
+ */
+export function geminiFailure(status: number): "ai_busy" | "ai_unavailable" {
+  return status === 429 || status === 503 ? "ai_busy" : "ai_unavailable";
+}
+
+/**
  * Google's error body reduced to what we need to fix the configuration (bad key, wrong model, thinking budget the
  * model refuses): its status, its reason codes and a short cleaned message. Only logged, never sent to the app.
  * Long unbroken runs (anything key- or data-like) are cut out of the message.

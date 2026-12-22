@@ -5,6 +5,7 @@ import { assertEquals, assertStrictEquals } from "jsr:@std/assert@1";
 import {
   base64DecodedLength,
   geminiErrorSummary,
+  geminiFailure,
   geminiRequest,
   looksLikeJpeg,
   MAX_GRAMS,
@@ -220,4 +221,12 @@ Deno.test("geminiErrorSummary keeps status, reason codes and a short clean messa
   assertEquals(geminiErrorSummary(null), "unknown");
   assertEquals(geminiErrorSummary({ error: "nope" }), "unknown");
   assertEquals(geminiErrorSummary({}), "unknown");
+});
+
+Deno.test("geminiFailure: 429 and 503 are busy, everything else unavailable", () => {
+  assertEquals(geminiFailure(429), "ai_busy");
+  assertEquals(geminiFailure(503), "ai_busy");
+  assertEquals(geminiFailure(400), "ai_unavailable");
+  assertEquals(geminiFailure(500), "ai_unavailable");
+  assertEquals(geminiFailure(404), "ai_unavailable");
 });

@@ -69,7 +69,7 @@ Logs (Dashboard → Edge Functions → scan-food → Logs) show only lines like
 | 500 | `{ error: "not_configured" }` | `GEMINI_API_KEY` / `GEMINI_MODEL` (or Supabase's own URL / service key) missing, bad model name, bad `GEMINI_THINKING_BUDGET` (log step `config`) |
 | 500 | `{ error: "server_error" }` | database error |
 | 502 | `{ error: "ai_unavailable" }` | Gemini error, or an unusable / blocked (SAFETY) / cut-off (MAX_TOKENS) answer (the scan is refunded) |
-| 503 | `{ error: "ai_busy" }` | Gemini answered 429 (quota / rate limit); the app says "The scanner is busy, try again in a minute" (refunded) |
+| 503 | `{ error: "ai_busy" }` | Gemini answered 429 (quota / rate limit) or 503 (model overloaded: "high demand"); the app says "The scanner is busy, try again in a minute" (refunded) |
 | 504 | `{ error: "timeout" }` | no answer within 25 s (the scan is refunded) |
 
 ## Tests (pure helpers, no network)
