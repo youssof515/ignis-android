@@ -221,6 +221,7 @@ class RlsProbeActivity : ComponentActivity() {
         }
         progressProbe(linked, out)
         nutritionProbe(linked, out)
+        scanProbe(out)
         out("done")
     }
 
@@ -269,6 +270,27 @@ class RlsProbeActivity : ComponentActivity() {
         }
         out("INSERT food_log for target: " + insert.fold({ "ALLOWED (right only if the target is me)" }, { "REFUSED (${shortError(it)})" }))
         insert.getOrNull()?.forEach { row -> runCatching { client.from("food_logs").delete { filter { eq("id", row["id"]?.toString()?.trim('"') ?: "") } } } }
+    }
+
+    /**
+     * Mission 14: the scanner. A user sees only their own consent row, never scan_usage, and cannot call consume_scan /
+     * refund_scan (service role only) nor write ai_consents directly. If consume_scan were allowed, it is refunded at once.
+     */
+    private suspend fun scanProbe(out: (String) -> Unit) {
+        val me = client.auth.currentUserOrNull()?.id ?: return
+        val consents = runCatching { client.from("ai_consents").select(Columns.list("user_id", "version")).decodeList<JsonObject>() }
+        out("SCAN SELECT ai_consents (no filter): " + consents.fold({ all -> "${all.size} visible, ${all.count { it["user_id"]?.toString()?.trim('"') == me }} mine" }, { "ERROR ${shortError(it)}" }))
+        val usage = runCatching { client.from("scan_usage").select(Columns.list("user_id", "count")).decodeList<JsonObject>() }
+        out("SCAN SELECT scan_usage: " + usage.fold({ "ALLOWED (bad: ${it.size} rows)" }, { "REFUSED (${shortError(it)})" }))
+        val insert = runCatching { client.from("ai_consents").insert(buildJsonObject { put("user_id", me); put("version", 1) }) }
+        out("SCAN INSERT ai_consents directly: " + insert.fold({ "ALLOWED (bad)" }, { "REFUSED (${shortError(it)})" }))
+        val consume = runCatching { client.postgrest.rpc("consume_scan", buildJsonObject { put("p_user", me); put("p_limit", 10) }) }
+        out("SCAN rpc consume_scan: " + consume.fold({ "ALLOWED (bad)" }, { "REFUSED (${shortError(it)})" }))
+        if (consume.isSuccess) runCatching { client.postgrest.rpc("refund_scan", buildJsonObject { put("p_user", me) }) }
+        val refund = runCatching { client.postgrest.rpc("refund_scan", buildJsonObject { put("p_user", me) }) }
+        out("SCAN rpc refund_scan: " + refund.fold({ "ALLOWED (bad)" }, { "REFUSED (${shortError(it)})" }))
+        val left = runCatching { client.postgrest.rpc("my_scans_left").decodeAs<Int>() }
+        out("SCAN rpc my_scans_left: " + left.fold({ "$it" }, { "ERROR ${shortError(it)}" }))
     }
 
     /** Mission 12: the progress RPCs (SECURITY INVOKER) must show a coach only their own linked athletes. Target: intent extra "athlete", else my first linked athlete. */

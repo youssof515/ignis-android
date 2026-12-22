@@ -126,6 +126,12 @@ object FoodMatcher {
     }
 
     /** The best candidate, or null when nothing shares a word with the name. Ties keep the server's order. */
-    fun best(query: String, candidates: List<Food>): Food? =
-        candidates.map { it to score(query, it) }.filter { it.second > 0 }.maxByOrNull { it.second }?.first
+    fun best(query: String, candidates: List<Food>): Food? = bestWithScore(query, candidates)?.food
+
+    /** Same as [best], with its score (the scanner flags a weak match as "Check this"). */
+    fun bestWithScore(query: String, candidates: List<Food>): FoodMatch? =
+        candidates.map { FoodMatch(it, score(query, it)) }.filter { it.score > 0 }.maxByOrNull { it.score }
 }
+
+/** A foods row picked for a name, and how well it fits (FoodMatcher.score, 0 = no shared word). */
+data class FoodMatch(val food: Food, val score: Double)

@@ -83,7 +83,7 @@ fun AthleteShellScreen(
         athleteTabs.indexOfFirst { it.route == AthleteWorkout }
     } else if (destination?.hasRoute<com.ignis.app.navigation.WorkoutHistory>() == true || destination?.hasRoute<com.ignis.app.navigation.WorkoutDetail>() == true) {
         athleteTabs.indexOfFirst { it.route == AthleteProfile }
-    } else if (destination?.hasRoute<com.ignis.app.navigation.FoodAdd>() == true) {
+    } else if (destination?.hasRoute<com.ignis.app.navigation.FoodAdd>() == true || destination?.hasRoute<com.ignis.app.navigation.FoodScan>() == true) {
         athleteTabs.indexOfFirst { it.route == AthleteNutrition }
     } else if (destination?.hasRoute<AthleteWorkoutComplete>() == true) {
         athleteTabs.indexOfFirst { it.route == AthleteToday }
@@ -129,10 +129,14 @@ fun AthleteShellScreen(
             composable<AthleteNutrition> {
                 com.ignis.app.feature.athlete.nutrition.FoodRoute(
                     onAddFood = { date, meal -> navController.navigate(com.ignis.app.navigation.FoodAdd(date.toString(), meal.serverValue)) },
+                    onScanFood = { date, meal -> navController.navigate(com.ignis.app.navigation.FoodScan(date.toString(), meal.serverValue)) },
                 )
             }
             composable<com.ignis.app.navigation.FoodAdd> {
                 com.ignis.app.feature.athlete.nutrition.AddFoodRoute(onBack = { navController.popBackStack() })
+            }
+            composable<com.ignis.app.navigation.FoodScan> {
+                com.ignis.app.feature.athlete.nutrition.scan.ScanRoute(onBack = { navController.popBackStack() })
             }
             composable<AthleteProgress> {
                 FireMapRoute(
@@ -159,7 +163,7 @@ fun AthleteShellScreen(
                 WorkoutCompleteRoute(onSeeFireMap = { navController.navigateToTab(AthleteProgress, AthleteToday) })
             }
             composable<AthleteProfile> { AthleteProfileRoute(onOpenSettings = { navController.navigate(Settings) }, onOpenWorkouts = { navController.navigate(com.ignis.app.navigation.WorkoutHistory) }) }
-            composable<Settings> { SettingsRoute(onBack = { navController.popBackStack() }, onOpenCredits = { navController.navigate(Credits) }) }
+            composable<Settings> { SettingsRoute(onBack = { navController.popBackStack() }, onOpenCredits = { navController.navigate(Credits) }, showAiScanning = true) }
             composable<Credits> { CreditsRoute(onBack = { navController.popBackStack() }) }
         }
         if (!barHidden.value) {

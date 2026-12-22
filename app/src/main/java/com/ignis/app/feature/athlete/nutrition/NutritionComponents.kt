@@ -1,6 +1,15 @@
 package com.ignis.app.feature.athlete.nutrition
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,10 +37,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ignis.app.domain.nutrition.DaySummary
 import com.ignis.app.domain.nutrition.FoodLog
+import com.ignis.app.domain.nutrition.LogSource
 import com.ignis.app.ui.theme.AccentLight
 import com.ignis.app.ui.theme.EmberRed
 import com.ignis.app.ui.theme.EmberRedText
+import com.ignis.app.ui.theme.GlassBorder
 import com.ignis.app.ui.theme.GlassBorderSoft
+import com.ignis.app.ui.theme.GlassSurface
 import com.ignis.app.ui.theme.TextMuted
 import com.ignis.app.ui.theme.TextSecondary
 import kotlin.math.roundToInt
@@ -132,5 +144,40 @@ private fun MacroBar(label: String, eaten: Double, target: Int?, fraction: Float
                 if (fraction > 0f) drawRoundRect(color, size = Size(size.width * fraction, size.height), cornerRadius = r)
             },
         )
+    }
+}
+
+/** The meal card's "Scan" button with its Beta chip. Disabled offline (the Food tab then says "Scanning needs internet."). */
+@Composable
+internal fun ScanButton(enabled: Boolean, onClick: () -> Unit) {
+    androidx.compose.material3.TextButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = if (enabled) "Scan a meal photo, beta" else "Scan, needs internet" },
+    ) {
+        Icon(Icons.Filled.PhotoCamera, contentDescription = null, tint = if (enabled) EmberRedText else TextMuted, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(4.dp))
+        Text("Scan", color = if (enabled) EmberRedText else TextMuted, style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.width(6.dp))
+        Text(
+            "BETA",
+            style = MaterialTheme.typography.labelSmall,
+            color = if (enabled) EmberRedText else TextMuted,
+            modifier = Modifier.background(GlassSurface, BetaShape).border(1.dp, GlassBorder, BetaShape).padding(horizontal = 6.dp, vertical = 2.dp),
+        )
+    }
+}
+
+private val BetaShape = RoundedCornerShape(50)
+
+/** A log's name; a log made with the scanner gets a small camera icon (the athlete's Food tab and the coach's read-only view). */
+@Composable
+fun LogTitle(log: FoodLog, modifier: Modifier = Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Text(log.foodName, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
+        if (log.source == LogSource.SCAN) {
+            Spacer(Modifier.width(6.dp))
+            Icon(Icons.Filled.PhotoCamera, contentDescription = "Logged with the food scanner", tint = TextSecondary, modifier = Modifier.size(16.dp))
+        }
     }
 }

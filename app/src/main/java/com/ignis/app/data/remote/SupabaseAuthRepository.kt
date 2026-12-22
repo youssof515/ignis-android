@@ -16,6 +16,7 @@ import com.ignis.app.domain.repository.AuthRepository
 import com.ignis.app.domain.repository.SessionCheck
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.exception.AuthSessionMissingException
 import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.auth.status.SessionStatus
 import io.github.jan.supabase.postgrest.from
@@ -68,8 +69,13 @@ class SupabaseAuthRepository @Inject constructor(
     override val authState: Flow<AuthState> = combine(client.auth.sessionStatus, profileRefresh) { status, _ -> status }
         .transformLatest { status ->
             val last = lastSent
+            debugLog { "auth status ${status::class.simpleName} (last ${last?.let { it::class.simpleName }})" }
             val state: AuthState? = when (status) {
-                is SessionStatus.Initializing -> AuthState.Loading
+                // supabase-kt reports Initializing again when the app comes back after a few seconds away (seen on the
+                // A12: back from the camera app or the home screen). For a user already signed in, keep the screen: the
+                // next status decides (same user = quiet reload, no session = signed out). Turning it into Loading
+                // rebuilt the whole navigation and dropped the athlete on Today, e.g. in the middle of a food scan.
+                is SessionStatus.Initializing -> if (last is AuthState.SignedIn) null else AuthState.Loading
                 is SessionStatus.NotAuthenticated -> AuthState.SignedOut
                 // A failed token refresh (offline): the session is kept and retried by supabase-kt. Keep the current
                 // screen; signing the user out here would throw an offline athlete out of a running workout.
@@ -94,8 +100,33 @@ class SupabaseAuthRepository @Inject constructor(
                 lastSent = state
                 emit(state)
             }
+            // The access token keeps working for data calls until it expires (up to an hour), even when the session was
+            // revoked on the server ("sign out everywhere", removed in the dashboard). So ask the auth server, after the
+            // screen is already shown (nothing waits on this). Only its explicit "session not found" signs this phone out;
+            // offline or a server error changes nothing (an offline athlete keeps the running workout, Mission 11).
+            if (status is SessionStatus.Authenticated && lastSent is AuthState.SignedIn && sessionRevokedOnServer()) {
+                emit(AuthState.SignedOut)
+                lastSent = AuthState.SignedOut
+            }
         }
         .shareIn(appScope, SharingStarted.WhileSubscribed(5_000), replay = 1)
+
+    /**
+     * True only when the auth server answers that this session no longer exists. supabase-kt then clears the stored
+     * session itself (3.0.2: AuthImpl.checkErrorCodes on "session_not_found"), so NotAuthenticated follows.
+     * updateSession = false: updating would emit Authenticated again and start this check over and over.
+     */
+    private suspend fun sessionRevokedOnServer(): Boolean = try {
+        client.auth.retrieveUserForCurrentSession(updateSession = false)
+        false
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: AuthSessionMissingException) {
+        debugLog { "session no longer exists on the server: signed out on this phone" }
+        true
+    } catch (e: Exception) {
+        false
+    }
 
     override suspend fun awaitSession(userId: String): SessionCheck {
         val status = try {

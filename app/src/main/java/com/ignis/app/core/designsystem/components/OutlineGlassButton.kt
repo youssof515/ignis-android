@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.ignis.app.ui.theme.GlassSurface
 import com.ignis.app.ui.theme.LocalIgnisPalette
 import com.ignis.app.ui.theme.IgnisTheme
+import com.ignis.app.ui.theme.TextMuted
 
 private val ButtonShape = RoundedCornerShape(16.dp)
 
@@ -32,9 +33,10 @@ fun OutlineGlassButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val borderColors = LocalIgnisPalette.current.primaryGradient.map { it.copy(alpha = 0.75f) }
+    val borderColors = LocalIgnisPalette.current.primaryGradient.map { it.copy(alpha = if (enabled) 0.75f else 0.25f) }
     Box(
         modifier = modifier
             .defaultMinSize(minHeight = 48.dp)
@@ -46,6 +48,7 @@ fun OutlineGlassButton(
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
+                enabled = enabled,
                 role = Role.Button,
                 onClick = onClick,
             ),
@@ -54,7 +57,7 @@ fun OutlineGlassButton(
         Text(
             text = text.uppercase(),
             style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = if (enabled) MaterialTheme.colorScheme.onSurface else TextMuted,
             textAlign = TextAlign.Center,
         )
     }
