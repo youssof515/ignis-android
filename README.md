@@ -4,6 +4,8 @@
 
 [![Android CI](https://github.com/youssof515/ignis-android/actions/workflows/android-ci.yml/badge.svg)](https://github.com/youssof515/ignis-android/actions/workflows/android-ci.yml)
 
+🎬 Demo video: coming soon.
+
 ## Screenshots
 
 Taken on a Samsung Galaxy A12. The theme follows the athlete's profile (Ember red or Violet).
@@ -157,8 +159,7 @@ Working toward v1.0 on Google Play; closed testing is next. The plan is in [docs
 
 ## About
 
-Built by **Youssof Shhayta** · [LinkedIn](YOUR_LINKEDIN_URL)
-<!-- TODO: replace the LinkedIn link with the real profile URL. -->
+Built by **Youssof Shhayta** · [LinkedIn](https://www.linkedin.com/in/youssof-shhayta)
 
 ## Licence
 
