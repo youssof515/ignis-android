@@ -93,6 +93,25 @@ class NutritionMotionTest {
         assertEquals(1200f, NutritionMotion.startConsumed(withTarget, 1200f, withTarget.copy(consumedKcal = 1500f)), 0f)
     }
 
+    @Test
+    fun theFirstOpenWaitsForTheTargetsButNotWhenOffline() {
+        assertTrue(NutritionMotion.waitForData(isLoading = true, targetsKnown = false, loadFailed = false))
+        assertTrue(NutritionMotion.waitForData(isLoading = false, targetsKnown = false, loadFailed = false))
+        assertFalse(NutritionMotion.waitForData(isLoading = false, targetsKnown = true, loadFailed = false))
+        // Offline: the logs failed to load, the targets will not come either.
+        assertFalse(NutritionMotion.waitForData(isLoading = false, targetsKnown = false, loadFailed = true))
+    }
+
+    @Test
+    fun theCentreIsBlankUntilTheFirstChangeStarts() = runTest {
+        val anim = NutritionAnimation(NutritionFrame.EMPTY)
+        assertFalse(anim.started)
+        anim.goTo(NutritionFrame(day, 1500f, 2000, 0.4f, 0.6f, 1f), animate = false)
+        assertTrue(anim.started)
+        // A screen restored after Add food / Scan shows its number at once.
+        assertTrue(NutritionAnimation(NutritionFrame(day, 1500f, 2000, 0.4f, 0.6f, 1f)).started)
+    }
+
     // ------------------------------------------------------------------ timing
 
     @Test

@@ -24,8 +24,15 @@ internal object NutritionMotion {
     const val POP_SCALE = 1.15f
     /** Switching days: everything at once, quick, no pop. */
     const val DAY_SWITCH_MS = 350
-    /** First open: wait this long for the targets (they load after the logs) before filling without them. */
-    const val TARGETS_WAIT_MS = 800L
+    /**
+     * First open: the logs and then the targets load in steps (two server calls on a cold start). Wait for the targets,
+     * at most this long, so the ring fills once, with them. Offline (the load failed) it doesn't wait.
+     */
+    const val TARGETS_WAIT_MS = 2_500L
+
+    /** Whether the first open should still wait for its data (see [TARGETS_WAIT_MS]). */
+    fun waitForData(isLoading: Boolean, targetsKnown: Boolean, loadFailed: Boolean): Boolean =
+        isLoading || (!targetsKnown && !loadFailed)
 
     /** Cubic ease-out. */
     val EaseOut = CubicBezierEasing(0.33f, 1f, 0.68f, 1f)

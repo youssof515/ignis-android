@@ -39,6 +39,10 @@ internal class NutritionAnimation(start: NutritionFrame) {
     var target: Int? by mutableStateOf(start.targetKcal)
         private set
 
+    /** False until the first change starts (first open): the centre stays blank instead of showing "0 kcal eaten". */
+    var started: Boolean by mutableStateOf(start.date != null)
+        private set
+
     /** The values the last change went to: where the next one starts from. */
     var shown: NutritionFrame = start
         private set
@@ -50,6 +54,7 @@ internal class NutritionAnimation(start: NutritionFrame) {
         val startKcal = NutritionMotion.startConsumed(from, consumed.value, to)
         shown = to
         target = to.targetKcal
+        started = true
         pop.snapTo(1f)
         if (!animate) {
             consumed.snapTo(to.consumedKcal)
@@ -116,11 +121,10 @@ internal fun rememberNutritionAnimation(state: FoodUiState): NutritionAnimation 
     val anim = rememberSaveable(saver = NutritionAnimation.Saver) { NutritionAnimation(NutritionFrame.EMPTY) }
     val frame = remember(state.date, state.summary) { NutritionFrame.of(state.date, state.summary) }
     val resolver = LocalContext.current.contentResolver
-    val waiting = state.isLoading || !state.targetsKnown
+    val waiting = NutritionMotion.waitForData(state.isLoading, state.targetsKnown, loadFailed = state.error != null)
     LaunchedEffect(anim, frame, waiting) {
         val animate = NutritionMotion.shouldAnimate(Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f))
-        // First open: the logs and then the targets load in steps; wait a moment so the ring fills once, with them
-        // (offline the targets never come: it then fills without them).
+        // First open: wait for the targets so the ring fills once, with them (NutritionMotion.TARGETS_WAIT_MS).
         if (animate && anim.shown.date == null && waiting) delay(NutritionMotion.TARGETS_WAIT_MS)
         anim.goTo(frame, animate)
     }

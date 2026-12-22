@@ -131,6 +131,7 @@ private fun RingNumber(anim: NutritionAnimation) {
             val s = anim.pop.value
             scaleX = s
             scaleY = s
+            alpha = if (anim.started) 1f else 0f
         },
     )
 }
@@ -139,7 +140,7 @@ private fun RingNumber(anim: NutritionAnimation) {
 @Composable
 private fun RingLabel(anim: NutritionAnimation) {
     val label by remember(anim) { derivedStateOf { NutritionMotion.center(anim.consumed.value, anim.target).label } }
-    Text(label.text, style = MaterialTheme.typography.labelSmall, color = if (label == NutritionMotion.CenterLabel.OVER) EmberRedText else TextSecondary)
+    Text(label.text, style = MaterialTheme.typography.labelSmall, color = if (label == NutritionMotion.CenterLabel.OVER) EmberRedText else TextSecondary, modifier = Modifier.graphicsLayer { alpha = if (anim.started) 1f else 0f })
 }
 
 /**
