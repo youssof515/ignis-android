@@ -49,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -267,10 +268,10 @@ private fun ReviewRow(item: ReviewItem, onGrams: (String) -> Unit, onSwap: () ->
             Column(
                 Modifier.weight(1f).heightIn(min = 48.dp).clickable(role = Role.Button, onClickLabel = "Change food", onClick = onSwap),
             ) {
-                Text(title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 2)
+                Text(title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 val scanned = item.scannedName
                 if (food != null && scanned != null && !scanned.equals(food.name, ignoreCase = true)) {
-                    Text("Scanned as “$scanned”", style = MaterialTheme.typography.labelSmall, color = TextMuted, maxLines = 1)
+                    Text("Scanned as “$scanned”", style = MaterialTheme.typography.bodyMedium, color = TextMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 val m = item.macros
                 Text(

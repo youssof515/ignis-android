@@ -135,7 +135,7 @@ private fun AdherenceCard(state: CoachNutritionUiState) {
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
         )
-        Text("Average ${a.averageKcal} kcal on ${a.loggedDays} logged days", style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
+        Text("Average ${a.averageKcal} kcal on ${a.loggedDays} logged ${if (a.loggedDays == 1) "day" else "days"}", style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
         state.bars?.let { AdherenceChart(it) }
     }
 }
