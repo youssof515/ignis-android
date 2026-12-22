@@ -5,6 +5,8 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -165,6 +167,7 @@ private fun SummaryCard(state: FoodUiState, vm: FoodViewModel) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MealCard(
     section: MealSection,
@@ -177,14 +180,22 @@ private fun MealCard(
     onDiscard: (FoodLog) -> Unit,
 ) {
     ListCard(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(section.meal.label.uppercase(), style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+        // A FlowRow, not a Row: with big fonts the buttons move under the meal name instead of squeezing it
+        // ("BREAKF / AST" at font scale 1.3 on the A12).
+        FlowRow(Modifier.fillMaxWidth()) {
+            Column(Modifier.align(Alignment.CenterVertically).padding(end = 8.dp)) {
+                Text(section.meal.label.uppercase(), style = MaterialTheme.typography.labelSmall, color = TextSecondary, softWrap = false)
                 if (section.logs.isNotEmpty()) Text("${section.kcal} kcal", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
             }
             if (state.canEdit) {
-                ScanButton(enabled = online, onClick = onScan)
-                TextButton(onClick = onAdd, modifier = Modifier.heightIn(min = 48.dp)) { Text("+ Add", color = EmberRedText, style = MaterialTheme.typography.titleMedium) }
+                Row(
+                    Modifier.weight(1f).align(Alignment.CenterVertically),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    ScanButton(enabled = online, onClick = onScan)
+                    TextButton(onClick = onAdd, modifier = Modifier.heightIn(min = 48.dp)) { Text("+ Add", color = EmberRedText, style = MaterialTheme.typography.titleMedium) }
+                }
             }
         }
         section.logs.forEach { log -> LogRow(log, state.canEdit, onOpen, onDiscard) }
