@@ -88,6 +88,7 @@ private fun FoodScreen(
     onScanFood: (LocalDate, MealType) -> Unit,
 ) {
     var editing by remember { mutableStateOf<FoodLog?>(null) }
+    val ring = rememberNutritionAnimation(state)
     Column(
         Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -100,7 +101,7 @@ private fun FoodScreen(
             Box(Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = EmberRed) }
         } else {
             state.error?.let { Text("$it · showing what is saved on this phone", style = MaterialTheme.typography.bodyMedium, color = TextSecondary) }
-            SummaryCard(state, vm)
+            SummaryCard(state, vm, ring)
             if (!online && state.canEdit) Text(ScanMessages.OFFLINE, style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
             state.meals.forEach { section ->
                 MealCard(
@@ -146,11 +147,11 @@ private fun DayPicker(state: FoodUiState, vm: FoodViewModel) {
 }
 
 @Composable
-private fun SummaryCard(state: FoodUiState, vm: FoodViewModel) {
+private fun SummaryCard(state: FoodUiState, vm: FoodViewModel, ring: NutritionAnimation) {
     GlassCard(Modifier.fillMaxWidth()) {
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { KcalRing(state.summary) }
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { KcalRing(state.summary, ring) }
         Spacer(Modifier.height(14.dp))
-        MacroBars(state.summary)
+        MacroBars(state.summary, ring)
         if (state.targetsKnown && state.targets == null) {
             Spacer(Modifier.height(12.dp))
             when (state.hasCoach) {
